@@ -1,0 +1,16 @@
+N	256
+LEN	12373772
+E	0	2064	run	resfiles_03.bin	526364	6959e7c1237706b5d8189cc7e89518f9525d1040	jy_Stage.runs
+E	1	528432	run	resfiles_03.bin	262152	85ce6981f48ec391abc5fbea23767aaba406fb60	jy_CellDepth.runs
+E	2	790592	run	resfiles_02.bin	516112	e19426292b476dc7bd56993c5823967125057687	jy_Bmp2World.runs
+E	3	1306704	run	resfiles_03.bin	528400	cf56169db3c8c0ba081e5c5be559822b3161fb80	jy_GFlat.runs
+E	4	1835104	run	resfiles_03.bin	528400	41c5ae8e796f4f7d37a8433a4a41b9ffb650f547	jy_GStairs.runs
+E	5	2363504	run	resfiles_03.bin	528400	42040d644e15b69ecc757e85d47b560d470ca67e	jy_Grids.runs
+E	6	2891904	run	resfiles_05_pk.bin	1132544	3dc293b6ddc5e888e3ac2ba57404188b7b817d66	jy_MapInfo.runs
+E	7	4024448	file	jy_ObjS12.bin
+E	8	4026256	lzpapp	resfiles_25_pk.bin	4	dcffdc8ab59fd8e59db986d8749f7befd10edec3	jy_ObjLZP.tail
+E	9	7130672	file	mid_cf01.g1t
+E	10	8179292	file	mid_cf02.g1t
+E	11	9227912	file	mid_cf03.g1t
+E	12	10276532	file	mid_cf04.g1t
+E	13	11325152	file	mid_cf05.g1t
