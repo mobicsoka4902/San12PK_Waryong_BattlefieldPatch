@@ -1,6 +1,6 @@
-# 삼국지12 PK 와룡패치 전장 패치
+# 삼국지12 PK 와룡모드 전장 패치
 
-스팀판 삼국지12 파워업키트 + 와룡패치(CostModZ) 기준으로, 대전용 맵 다섯 장을 도시의 전장으로 쓰게 하는 패치입니다.
+스팀판 삼국지12 파워업키트 + 와룡모드(CostModZ) 기준으로, 대전용 맵 다섯 장을 도시의 전장으로 쓰게 하는 패치입니다.
 
 > **감사**  
 > 진양 서쪽 관문 디자인과 «도시별 전용 맵 파일 읽기» 방식은 SRX님([SRX-glitch](https://github.com/SRX-glitch))의 [SAN12PK-MapPatch](https://github.com/SRX-glitch/SAN12PK-MapPatch) 에서 가져왔습니다.  
