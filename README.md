@@ -3,7 +3,8 @@
 스팀판 삼국지12 파워업키트 + 와룡모드(CostModZ) 기준으로, 대전용 맵 다섯 장을 도시의 전장으로 쓰게 하는 패치입니다.
 
 > **감사**  
-> 진양 서쪽 관문 디자인과 «도시별 전용 맵 파일 읽기» 방식은 SRX님([SRX-glitch](https://github.com/SRX-glitch))의 [SAN12PK-MapPatch](https://github.com/SRX-glitch/SAN12PK-MapPatch) 에서 가져왔습니다.  
+> 이 패치는 SRX님([SRX-glitch](https://github.com/SRX-glitch))의 [SAN12PK-MapPatch](https://github.com/SRX-glitch/SAN12PK-MapPatch) 작업에 크게 기대어 만들었습니다.  
+> 진양 서쪽 관문 디자인은 SRX님의 것을 그대로 가져왔고, 그 밖에도 맵 파일 구조, 성벽·성문을 맵에 넣는 방법, 도시별 전용 맵 파일을 읽게 하는 방식 등 패치 전반에서 SRX님의 작업을 참고했습니다.  
 > 자료를 쓰도록 허락해 주시고 도움을 주신 SRX님께 감사드립니다.
 
 ## 어느 도시에 어느 맵이 들어가나
