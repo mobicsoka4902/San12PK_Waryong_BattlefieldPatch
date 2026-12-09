@@ -599,6 +599,28 @@ if (-not $Restore) {
   Write-Host "적용 실행파일 $($patches.Count)곳"
   Write-Host ''; Write-Host '적용 완료.' -ForegroundColor Green
 } else {
+  # 되돌리기 전 검사 — 백업이 하나라도 없거나 틀리면 아무것도 쓰지 않고 멈춤 (반만 되돌아가는 것을 막음)
+  $miss = @()
+  foreach ($p in $plan) {
+    $it = $p.it
+    if ($p.state -eq 'orig') { continue }
+    if ($it.mode -ne 'append') {
+      $bf = Join-Path $bak ($it.name + '.orig')
+      if (-not (Test-Path $bf)) { $miss += $bf; continue }
+      if ((HashOf ([System.IO.File]::ReadAllBytes($bf))) -ne $it.orig) { throw "백업 $bf 이 원본과 다릅니다. 아무것도 바꾸지 않았습니다." }
+    } else {
+      $lf = Join-Path $bak ($it.name + '.len')
+      if (-not (Test-Path $lf)) { $miss += $lf; continue }
+      $len = 0L
+      if (-not [long]::TryParse((Get-Content $lf -Raw).Trim(), [ref]$len)) { throw "원래 길이 기록이 잘못됐습니다: $lf. 아무것도 바꾸지 않았습니다." }
+      if ($p.toc[0] -lt $len) { throw "$($it.name): 붙인 위치가 원래 길이보다 앞입니다. 아무것도 바꾸지 않았습니다." }
+    }
+  }
+  if ($miss.Count -gt 0) {
+    throw ("되돌리는 데 필요한 백업이 이 폴더의 backup 에 없습니다 ($($miss.Count)개, 예: $($miss[0])). " +
+           '아무것도 바꾸지 않았습니다. 패치를 처음 적용한 폴더(backup 폴더가 있는 곳)의 되돌리기.bat 을 실행해 주세요.')
+  }
+  Write-Host '확인 되돌리기에 필요한 백업'
   foreach ($pt in $patches) { WriteAt $exe $pt[0] (FromHex $pt[1]) }; Write-Host '되돌림 실행파일'
   if (Test-Path $arcPath) { Set-ItemProperty -LiteralPath $arcPath -Name IsReadOnly -Value $false; Remove-Item -LiteralPath $arcPath -Force; Write-Host "삭제 $arcName" }
   [array]::Reverse($plan)
