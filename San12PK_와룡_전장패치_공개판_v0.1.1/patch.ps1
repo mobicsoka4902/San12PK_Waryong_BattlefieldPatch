@@ -1,4 +1,4 @@
-﻿# 삼국지12 PK 와룡패치(CostModZ) 전장 패치 공개판 v0.1 — 적용 / 되돌리기
+﻿# 삼국지12 PK 와룡패치(CostModZ) 전장 패치 공개판 v0.1.1 — 적용 / 되돌리기
 #   게임 자료는 들어 있지 않습니다. 내 게임의 원본 파일을 읽어 바뀐 부분만 이 묶음의 data 폴더에서 가져와 조립합니다.
 #   적용.bat      : 게임 파일을 검사한 뒤 한꺼번에 적용 (원본은 이 폴더의 backup 에 보관)
 #   되돌리기.bat  : 전부 원래대로
@@ -8,13 +8,17 @@ $here = $PSScriptRoot; $bak = Join-Path $here 'backup'; $data = Join-Path $here 
 $exeName = 'San12PK CostModZ.exe'
 try { Start-Transcript -Path (Join-Path $here ('log_' + (Get-Date -Format 'MMdd_HHmmss') + '.txt')) | Out-Null } catch {}
 trap { Write-Host ''; Write-Host ('오류: ' + $_) -ForegroundColor Red; Write-Host '아무것도 더 바꾸지 않고 멈췄습니다.' -ForegroundColor Red; try { Stop-Transcript | Out-Null } catch {}; break }
+# 주의: PowerShell 변수 이름은 대소문자를 가리지 않아 $game 과 매개변수 $Game 은 같은 변수다. 후보 목록을 먼저 만든다.
+$cands = @($Game, 'D:\Program Files (x86)\Steam\steamapps\common\San12WPK', (Split-Path $here -Parent), 'C:\Program Files (x86)\Steam\steamapps\common\San12WPK')
+# Join-Path 는 없는 드라이브(예: D:)를 받으면 오류를 내므로 경로 문자열만 잇는다.
+function ExeIn([string]$d) { if (-not $d) { return $false }; try { return (Test-Path -LiteralPath ([System.IO.Path]::Combine($d, $exeName))) } catch { return $false } }
 $game = $null
-foreach ($c in @($Game, 'D:\Program Files (x86)\Steam\steamapps\common\San12WPK', (Split-Path $here -Parent), 'C:\Program Files (x86)\Steam\steamapps\common\San12WPK')) {
-  if ($c -and (Test-Path (Join-Path $c $exeName))) { $game = $c; break }
+foreach ($c in $cands) {
+  if (ExeIn $c) { $game = $c; break }
 }
 while (-not $game) {
   $c = Read-Host '게임 폴더(San12PK CostModZ.exe 가 있는 곳)의 경로를 입력해 주세요'
-  if ($c -and (Test-Path (Join-Path $c.Trim('"') $exeName))) { $game = $c.Trim('"') } else { Write-Host '그 폴더에 San12PK CostModZ.exe 가 없습니다.' -ForegroundColor Yellow }
+  if ($c -and (ExeIn $c.Trim('"'))) { $game = $c.Trim('"') } else { Write-Host '그 폴더에 San12PK CostModZ.exe 가 없습니다.' -ForegroundColor Yellow }
 }
 Write-Host "게임 폴더: $game"
 $items = @(
@@ -599,6 +603,28 @@ if (-not $Restore) {
   Write-Host "적용 실행파일 $($patches.Count)곳"
   Write-Host ''; Write-Host '적용 완료.' -ForegroundColor Green
 } else {
+  # 되돌리기 전 검사 — 백업이 하나라도 없거나 틀리면 아무것도 쓰지 않고 멈춤 (반만 되돌아가는 것을 막음)
+  $miss = @()
+  foreach ($p in $plan) {
+    $it = $p.it
+    if ($p.state -eq 'orig') { continue }
+    if ($it.mode -ne 'append') {
+      $bf = Join-Path $bak ($it.name + '.orig')
+      if (-not (Test-Path $bf)) { $miss += $bf; continue }
+      if ((HashOf ([System.IO.File]::ReadAllBytes($bf))) -ne $it.orig) { throw "백업 $bf 이 원본과 다릅니다. 아무것도 바꾸지 않았습니다." }
+    } else {
+      $lf = Join-Path $bak ($it.name + '.len')
+      if (-not (Test-Path $lf)) { $miss += $lf; continue }
+      $len = 0L
+      if (-not [long]::TryParse((Get-Content $lf -Raw).Trim(), [ref]$len)) { throw "원래 길이 기록이 잘못됐습니다: $lf. 아무것도 바꾸지 않았습니다." }
+      if ($p.toc[0] -lt $len) { throw "$($it.name): 붙인 위치가 원래 길이보다 앞입니다. 아무것도 바꾸지 않았습니다." }
+    }
+  }
+  if ($miss.Count -gt 0) {
+    throw ("되돌리는 데 필요한 백업이 이 폴더의 backup 에 없습니다 ($($miss.Count)개, 예: $($miss[0])). " +
+           '아무것도 바꾸지 않았습니다. 패치를 처음 적용한 폴더(backup 폴더가 있는 곳)의 되돌리기.bat 을 실행해 주세요.')
+  }
+  Write-Host '확인 되돌리기에 필요한 백업'
   foreach ($pt in $patches) { WriteAt $exe $pt[0] (FromHex $pt[1]) }; Write-Host '되돌림 실행파일'
   if (Test-Path $arcPath) { Set-ItemProperty -LiteralPath $arcPath -Name IsReadOnly -Value $false; Remove-Item -LiteralPath $arcPath -Force; Write-Host "삭제 $arcName" }
   [array]::Reverse($plan)
