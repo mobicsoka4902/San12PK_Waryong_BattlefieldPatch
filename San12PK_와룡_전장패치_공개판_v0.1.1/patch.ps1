@@ -8,13 +8,17 @@ $here = $PSScriptRoot; $bak = Join-Path $here 'backup'; $data = Join-Path $here 
 $exeName = 'San12PK CostModZ.exe'
 try { Start-Transcript -Path (Join-Path $here ('log_' + (Get-Date -Format 'MMdd_HHmmss') + '.txt')) | Out-Null } catch {}
 trap { Write-Host ''; Write-Host ('오류: ' + $_) -ForegroundColor Red; Write-Host '아무것도 더 바꾸지 않고 멈췄습니다.' -ForegroundColor Red; try { Stop-Transcript | Out-Null } catch {}; break }
+# 주의: PowerShell 변수 이름은 대소문자를 가리지 않아 $game 과 매개변수 $Game 은 같은 변수다. 후보 목록을 먼저 만든다.
+$cands = @($Game, 'D:\Program Files (x86)\Steam\steamapps\common\San12WPK', (Split-Path $here -Parent), 'C:\Program Files (x86)\Steam\steamapps\common\San12WPK')
+# Join-Path 는 없는 드라이브(예: D:)를 받으면 오류를 내므로 경로 문자열만 잇는다.
+function ExeIn([string]$d) { if (-not $d) { return $false }; try { return (Test-Path -LiteralPath ([System.IO.Path]::Combine($d, $exeName))) } catch { return $false } }
 $game = $null
-foreach ($c in @($Game, 'D:\Program Files (x86)\Steam\steamapps\common\San12WPK', (Split-Path $here -Parent), 'C:\Program Files (x86)\Steam\steamapps\common\San12WPK')) {
-  if ($c -and (Test-Path (Join-Path $c $exeName))) { $game = $c; break }
+foreach ($c in $cands) {
+  if (ExeIn $c) { $game = $c; break }
 }
 while (-not $game) {
   $c = Read-Host '게임 폴더(San12PK CostModZ.exe 가 있는 곳)의 경로를 입력해 주세요'
-  if ($c -and (Test-Path (Join-Path $c.Trim('"') $exeName))) { $game = $c.Trim('"') } else { Write-Host '그 폴더에 San12PK CostModZ.exe 가 없습니다.' -ForegroundColor Yellow }
+  if ($c -and (ExeIn $c.Trim('"'))) { $game = $c.Trim('"') } else { Write-Host '그 폴더에 San12PK CostModZ.exe 가 없습니다.' -ForegroundColor Yellow }
 }
 Write-Host "게임 폴더: $game"
 $items = @(
