@@ -1,8 +1,9 @@
 ﻿# 삼국지12 PK 와룡패치(CostModZ) 전장 패치 공개판 v0.1.3 — 적용 / 되돌리기
 #   게임 자료는 들어 있지 않습니다. 내 게임의 원본 파일을 읽어 바뀐 부분만 이 묶음의 data 폴더에서 가져와 조립합니다.
 #   적용.bat      : 게임 파일을 검사한 뒤 한꺼번에 적용 (원본은 이 폴더의 backup 에 보관)
-#   되돌리기.bat  : 전부 원래대로
-param([switch]$Restore, [string]$Game = '')
+#   되돌리기.bat  : 전부 원래대로 (AI 확장이 켜져 있으면 그것도 함께)
+#   AI확장_켜기.bat / AI확장_끄기.bat : AI 지점 10→16칸 확장만 따로 켜고 끔 (적용.bat 을 먼저 실행한 뒤에)
+param([switch]$Restore, [string]$Game = '', [string]$Ext = '')
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot; $bak = Join-Path $here 'backup'; $data = Join-Path $here 'data'
 $exeName = 'San12PK CostModZ.exe'
@@ -300,6 +301,121 @@ $patchesJp = @(
   @(584034L,'837D08007525','837D08017425'),
   @(28736064L,'0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000','83F91E720D83F92077080FB681429A1637C383C1F283C8FF83F908E9F9132DC9010301CCCCCCCCCCCCCCCCCCCCCCCCCCC740680100000085DB7407C7406802000000E99F082DC9CCCCCCCCCCCCCCCCCC')
 )
+# AI 지점 10→16칸 확장 (선택 사항, AI확장_켜기.bat 로만 켜짐). 위 목록과 겹치는 자리는 없음.
+#   전술 객체의 지점 배열을 16칸으로 늘리고 공격 본진 지점을 9번→15번으로 옮김. 지점 파일(600바이트)은 그대로 읽고, 읽은 뒤 9번을 15번으로 옮김.
+$jpExtSha = '9F1A20216EAE89E5FB37BF6C95DD414DD1DB707E9243EF33B698D9C77D778327'   # 이 판 + AI 확장을 적용한 일본판
+$patchesExt = @(
+  @(93880L,'2003','0005'),
+  @(95857L,'09','0F'),
+  @(95913L,'2003','0005'),
+  @(95934L,'4003','0010'),
+  @(96517L,'2003','0005'),
+  @(96541L,'4003','0010'),
+  @(98417L,'09','0F'),
+  @(98450L,'09','0F'),
+  @(98788L,'09','0F'),
+  @(98829L,'09','0F'),
+  @(103256L,'09','0F'),
+  @(103903L,'0A','10'),
+  @(108190L,'2003','0005'),
+  @(128351L,'4003','0010'),
+  @(128480L,'4403','0410'),
+  @(128808L,'4003','0010'),
+  @(128890L,'4003','0010'),
+  @(130099L,'0A','10'),
+  @(136466L,'09','0F'),
+  @(142684L,'0A','10'),
+  @(146016L,'540F','081C'),
+  @(146075L,'E00F','081C'),
+  @(146134L,'500F','081C'),
+  @(146193L,'500F','081C'),
+  @(146252L,'500F','081C'),
+  @(146311L,'540F','081C'),
+  @(146370L,'540F','081C'),
+  @(146429L,'500F','081C'),
+  @(146488L,'540F','081C'),
+  @(146547L,'540F','081C'),
+  @(146606L,'500F','081C'),
+  @(146665L,'540F','081C'),
+  @(146724L,'500F','081C'),
+  @(151068L,'09','0F'),
+  @(156157L,'5802','C003'),
+  @(156201L,'18','C0'),
+  @(156211L,'0A','10'),
+  @(156543L,'0A','10'),
+  @(157021L,'5802','C003'),
+  @(157144L,'5802','C003'),
+  @(157581L,'5802','C003'),
+  @(158691L,'5802','C003'),
+  @(158809L,'0A','10'),
+  @(159304L,'1C02','8403'),
+  @(161379L,'0A','10'),
+  @(161596L,'5802','C003'),
+  @(161790L,'0A','10'),
+  @(162473L,'1C02','8403'),
+  @(163032L,'F783C009','F183C00F'),
+  @(167626L,'2003','0005'),
+  @(159754L,'1801','C001'),
+  @(156505L,'8D8D20FFFFFF','E9428B133790'),
+  @(164128L,'8B480CBAFFFF4FFF','E9AB6D1337909090'),
+  @(32889504L,'0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000','608B730C8DBE8403000081C61C0200008BD6B90F000000F3A58BFA33C0B95A000000F3AB618D8D20FFFFFFE98F74ECC88B480C85C974168D91C0030000816128FFFF4FFF83C13C3BCA72F2C3CCCCCCCC')
+)
+$patchesExtJp = @(
+  @(93944L,'2003','0005'),
+  @(95921L,'09','0F'),
+  @(95977L,'2003','0005'),
+  @(95998L,'4003','0010'),
+  @(96581L,'2003','0005'),
+  @(96605L,'4003','0010'),
+  @(98481L,'09','0F'),
+  @(98514L,'09','0F'),
+  @(98852L,'09','0F'),
+  @(98893L,'09','0F'),
+  @(103320L,'09','0F'),
+  @(103967L,'0A','10'),
+  @(108254L,'2003','0005'),
+  @(128431L,'4003','0010'),
+  @(128560L,'4403','0410'),
+  @(128888L,'4003','0010'),
+  @(128970L,'4003','0010'),
+  @(130163L,'0A','10'),
+  @(136530L,'09','0F'),
+  @(142684L,'0A','10'),
+  @(146064L,'540F','081C'),
+  @(146123L,'E00F','081C'),
+  @(146182L,'500F','081C'),
+  @(146241L,'500F','081C'),
+  @(146300L,'500F','081C'),
+  @(146359L,'540F','081C'),
+  @(146418L,'540F','081C'),
+  @(146477L,'500F','081C'),
+  @(146536L,'540F','081C'),
+  @(146595L,'540F','081C'),
+  @(146654L,'500F','081C'),
+  @(146713L,'540F','081C'),
+  @(146772L,'500F','081C'),
+  @(151116L,'09','0F'),
+  @(156205L,'5802','C003'),
+  @(156249L,'18','C0'),
+  @(156259L,'0A','10'),
+  @(156591L,'0A','10'),
+  @(157069L,'5802','C003'),
+  @(157192L,'5802','C003'),
+  @(157629L,'5802','C003'),
+  @(158739L,'5802','C003'),
+  @(158857L,'0A','10'),
+  @(159352L,'1C02','8403'),
+  @(161427L,'0A','10'),
+  @(161644L,'5802','C003'),
+  @(161838L,'0A','10'),
+  @(162521L,'1C02','8403'),
+  @(163080L,'F783C009','F183C00F'),
+  @(167690L,'2003','0005'),
+  @(159802L,'1801','C001'),
+  @(156553L,'8D8D20FFFFFF','E9122BD43690'),
+  @(164176L,'8B480CBAFFFF4FFF','E97B0DD436909090'),
+  @(28736160L,'0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000','608B730C8DBE8403000081C61C0200008BD6B90F000000F3A58BFA33C0B95A000000F3AB618D8D20FFFFFFE9BFD42BC98B480C85C974168D91C0030000816128FFFF4FFF83C13C3BCA72F2C3CCCCCCCC')
+)
 $exe = Join-Path $game $exeName; $jpExe = Join-Path $game $jpName
 $hasCm = Test-Path -LiteralPath $exe; $hasJp = Test-Path -LiteralPath $jpExe
 $arcName = 'resfiles_newmap.bin'; $arcSha = '2E656EBA52F613963993107EE583D7AF61C274C95D38628E8B5590C1B18D59FA'
@@ -315,6 +431,19 @@ function JpBuild([byte[]]$src, [bool]$toNew) {
     [Array]::Copy($v, 0, $b, $pt[0], $v.Length)
   }
   return ,$b
+}
+function JpExt([byte[]]$b, [bool]$on) {
+  # 일본판 exe 바이트에 AI 확장을 넣거나($on) 뺀다. 길이는 그대로(덧붙인 구역 안의 빈 자리를 씀).
+  foreach ($pt in $patchesExtJp) { $v = FromHex $pt[$(if ($on) { 2 } else { 1 })]; [Array]::Copy($v, 0, $b, $pt[0], $v.Length) }
+}
+function ExtCount() {
+  # CostModZ 의 AI 확장 자리 상태: @(원본 수, 적용 수). 둘 다 아닌 자리가 있으면 멈춤.
+  $o = 0; $n = 0
+  foreach ($pt in $patchesExt) {
+    $cur = Hex (ReadAt $exe $pt[0] ($pt[1].Length/2))
+    if ($cur -eq $pt[1]) { $o++ } elseif ($cur -eq $pt[2]) { $n++ } else { throw ("$exeName 0x{0:X} 자리(AI 확장) 내용이 예상과 다릅니다(다른 판이거나 다른 패치가 적용됨)." -f $pt[0]) }
+  }
+  return @($o, $n)
 }
 function ReadAt($path, [long]$off, [int]$size) {
   $fs = [System.IO.File]::Open($path, 'Open', 'Read', 'ReadWrite')
@@ -614,6 +743,55 @@ public static class S12Pub
 if (Get-Process | Where-Object { $_.ProcessName -like 'San12*' }) { throw '게임이 실행 중입니다. 게임을 끄고 다시 실행해 주세요.' }
 $old = '와룡패치 기준 원본이 아니거나, 다른 맵 패치(예: SRX님 맵 패치)나 이 패치의 다른 판이 적용돼 있습니다. 그 패치를 먼저 되돌려 주세요.'
 
+# AI 확장만 켜고 끄기 (-Ext on / off). 실행 파일만 바꾸고 맵 자료는 건드리지 않는다. 쓰기 전에 전부 확인.
+if ($Ext) {
+  if ($Restore -or ($Ext -ne 'on' -and $Ext -ne 'off')) { throw '-Ext 는 on 또는 off 만 쓸 수 있습니다.' }
+  $on = ($Ext -eq 'on')
+  $first = '이 패치(v0.1.3)가 아직 적용돼 있지 않습니다. 적용.bat 을 먼저 실행한 뒤 다시 실행해 주세요.'
+  $cmTodo = $false
+  if ($hasCm) {
+    $bn = 0
+    foreach ($pt in $patches) {
+      $cur = Hex (ReadAt $exe $pt[0] ($pt[1].Length/2))
+      if ($cur -eq $pt[2]) { $bn++ } elseif ($cur -ne $pt[1]) { throw ("$exeName 0x{0:X} 자리 내용이 예상과 다릅니다(다른 판이거나 다른 패치가 적용됨)." -f $pt[0]) }
+    }
+    $ec = ExtCount
+    Write-Host "확인 $exeName 기본 패치 $bn/$($patches.Count)곳 적용됨, AI 확장 $($ec[1])/$($patchesExt.Count)곳 적용됨"
+    if ($on -and $bn -ne $patches.Count) { throw "$exeName : $first" }
+    $cmTodo = $(if ($on) { $ec[0] -gt 0 } else { $ec[1] -gt 0 })
+  }
+  $jpTodo = $false; $jpSkip = $false; $jpBytes = $null
+  if ($hasJp) {
+    $jb = [System.IO.File]::ReadAllBytes($jpExe); $jh = HashOf $jb
+    if ($jh -eq $jpExtSha) { Write-Host "확인 $jpName 현재: 적용됨 + AI 확장 켜짐"; $jpTodo = (-not $on) }
+    elseif ($jh -eq $jpNewSha) { Write-Host "확인 $jpName 현재: 적용됨, AI 확장 꺼짐"; $jpTodo = $on }
+    elseif ($jh -eq $jpOrigSha -or $jpOldShas -contains $jh) { Write-Host "확인 $jpName 현재: 이 판이 적용돼 있지 않음"; if ($on) { throw "$jpName : $first" } }
+    else { $jpSkip = $true; Write-Host "건너뜀 $jpName : 이 패치가 아는 일본판이 아니거나 다른 패치가 적용돼 있어 손대지 않습니다." -ForegroundColor Yellow }
+    if ($jpTodo) {
+      $jpBytes = $jb; JpExt $jpBytes $on
+      if ((HashOf $jpBytes) -ne $(if ($on) { $jpExtSha } else { $jpNewSha })) { throw "$jpName 조립 결과가 기준과 다릅니다." }
+    }
+    $jb = $null
+  }
+  if ((-not $hasCm) -and ((-not $hasJp) -or $jpSkip)) { throw "고칠 수 있는 실행 파일이 없습니다. $exeName 이 없고, $jpName 은 이 패치가 아는 판이 아닙니다." }
+  $k = $(if ($on) { 2 } else { 1 })
+  if ($cmTodo) {
+    Set-ItemProperty -LiteralPath $exe -Name IsReadOnly -Value $false
+    foreach ($pt in $patchesExt) { WriteAt $exe $pt[0] (FromHex $pt[$k]) }
+    foreach ($pt in $patchesExt) { if ((Hex (ReadAt $exe $pt[0] ($pt[$k].Length/2))) -ne $pt[$k]) { throw "$exeName 쓰기 확인 실패" } }
+    Write-Host ("{0} $exeName AI 확장 $($patchesExt.Count)곳" -f $(if ($on) { '켬' } else { '끔' }))
+  } elseif ($hasCm) { Write-Host ("건너뜀 $exeName (AI 확장이 이미 {0})" -f $(if ($on) { '켜져 있음' } else { '꺼져 있음' })) }
+  if ($jpTodo) {
+    Set-ItemProperty -LiteralPath $jpExe -Name IsReadOnly -Value $false
+    [System.IO.File]::WriteAllBytes($jpExe, $jpBytes)
+    if ((HashOf ([System.IO.File]::ReadAllBytes($jpExe))) -ne $(if ($on) { $jpExtSha } else { $jpNewSha })) { throw "$jpName 쓰기 확인 실패" }
+    Write-Host ("{0} $jpName AI 확장 $($patchesExtJp.Count)곳" -f $(if ($on) { '켬' } else { '끔' }))
+  } elseif ($hasJp -and -not $jpSkip) { Write-Host ("건너뜀 $jpName (AI 확장이 이미 {0})" -f $(if ($on) { '켜져 있음' } else { '꺼져 있음' })) }
+  Write-Host ''; Write-Host $(if ($on) { 'AI 확장을 켰습니다. 문제가 생기면 AI확장_끄기.bat 으로 이것만 끌 수 있습니다.' } else { 'AI 확장을 껐습니다.' }) -ForegroundColor Green
+  try { Stop-Transcript | Out-Null } catch {}
+  return
+}
+
 # 1) 검사 — 아무것도 쓰기 전에 전부 확인
 foreach ($m in $must) {
   $p = Join-Path $game $m.arc; if (-not (Test-Path $p)) { throw "$($m.arc) 파일이 없습니다 (파워업키트·와룡패치가 설치돼 있어야 합니다)" }
@@ -640,6 +818,7 @@ foreach ($it in $items) {
   $plan += ,@{ it=$it; path=$p; toc=$t; state=$st; built=$built }
   Write-Host ("확인 [{0}] {1,-24} 현재: {2}" -f $it.grp, $it.name, $(if ($st -eq 'orig') {'원본'} else {'적용됨'}))
 }
+$extOn = $false
 if ($hasCm) {
   $eo = 0; $en = 0
   foreach ($pt in $patches) {
@@ -647,16 +826,19 @@ if ($hasCm) {
     if ($cur -eq $pt[1]) { $eo++ } elseif ($cur -eq $pt[2]) { $en++ } else { throw ("$exeName 0x{0:X} 자리 내용이 예상과 다릅니다(다른 판이거나 다른 패치가 적용됨)." -f $pt[0]) }
   }
   Write-Host "확인 $exeName $($patches.Count)곳  원본 $eo / 적용됨 $en"
+  $ec = ExtCount; $extOn = ($ec[1] -gt 0)
+  if ($extOn) { Write-Host "확인 $exeName AI 확장 켜짐 ($($ec[1])/$($patchesExt.Count)곳)" }
 }
 # 일본판: 파일 전체 해시로 판정. 이 판이 아니면 이 파일만 건너뜀 (CostModZ 쪽은 계속 진행)
-$jpState = 'none'; $jpBytes = $null
+$jpState = 'none'; $jpBytes = $null; $jpExt = $false
 if ($hasJp) {
   $jb = [System.IO.File]::ReadAllBytes($jpExe); $jh = HashOf $jb
+  if ($jh -eq $jpExtSha) { $jpExt = $true; JpExt $jb $false; $jh = HashOf $jb; if ($jh -ne $jpNewSha) { throw "$jpName 의 AI 확장을 뺀 결과가 기준과 다릅니다." } }
   if ($jh -eq $jpOrigSha) { $jpState = 'orig' } elseif ($jh -eq $jpNewSha) { $jpState = 'new' } elseif ($jpOldShas -contains $jh) { $jpState = 'old' } else { $jpState = 'skip' }
   if ($jpState -eq 'skip') {
     Write-Host "건너뜀 $jpName : 이 패치가 아는 일본판(1.0.0.7, $($jpOrigLen)바이트)이 아니거나 다른 패치가 적용돼 있어 손대지 않습니다." -ForegroundColor Yellow
   } else {
-    Write-Host ("확인 $jpName 현재: {0}" -f $(if ($jpState -eq 'orig') {'원본'} elseif ($jpState -eq 'old') {'이전 판 적용됨'} else {'적용됨'}))
+    Write-Host ("확인 $jpName 현재: {0}" -f $(if ($jpState -eq 'orig') {'원본'} elseif ($jpState -eq 'old') {'이전 판 적용됨'} elseif ($jpExt) {'적용됨 + AI 확장 켜짐'} else {'적용됨'}))
     # 이전 판(old)은 바꾸는 자리가 모두 이 판의 목록 안에 있으므로, 같은 방법으로 이 판으로 올리거나 원본으로 되돌릴 수 있음
     if ((-not $Restore) -and ($jpState -eq 'orig' -or $jpState -eq 'old')) { $jpBytes = JpBuild $jb $true; if ((HashOf $jpBytes) -ne $jpNewSha) { throw "$jpName 조립 결과가 기준과 다릅니다." } }
     if ($Restore -and ($jpState -eq 'new' -or $jpState -eq 'old')) { $jpBytes = JpBuild $jb $false; if ((HashOf $jpBytes) -ne $jpOrigSha) { throw "$jpName 되돌린 결과가 원본과 다릅니다." } }
@@ -734,6 +916,7 @@ if (-not $Restore) {
     if ((HashOf ([System.IO.File]::ReadAllBytes($jpExe))) -ne $jpNewSha) { throw "$jpName 쓰기 확인 실패" }
     Write-Host "적용 $jpName $($patchesJp.Count - 3)곳 (끝에 구역 덧붙임)"
   } elseif ($jpState -eq 'new') { Write-Host "건너뜀 $jpName (이미 적용됨)" }
+  if ($extOn -or $jpExt) { Write-Host 'AI 확장은 켜진 그대로 두었습니다.' }
   Write-Host ''; Write-Host '적용 완료.' -ForegroundColor Green
 } else {
   # 되돌리기 전 검사 — 백업이 하나라도 없거나 틀리면 아무것도 쓰지 않고 멈춤 (반만 되돌아가는 것을 막음)
@@ -758,7 +941,11 @@ if (-not $Restore) {
            '아무것도 바꾸지 않았습니다. 패치를 처음 적용한 폴더(backup 폴더가 있는 곳)의 되돌리기.bat 을 실행해 주세요.')
   }
   Write-Host '확인 되돌리기에 필요한 백업'
-  if ($hasCm) { Set-ItemProperty -LiteralPath $exe -Name IsReadOnly -Value $false; foreach ($pt in $patches) { WriteAt $exe $pt[0] (FromHex $pt[1]) }; Write-Host "되돌림 $exeName" }
+  if ($hasCm) {
+    Set-ItemProperty -LiteralPath $exe -Name IsReadOnly -Value $false
+    if ($extOn) { foreach ($pt in $patchesExt) { WriteAt $exe $pt[0] (FromHex $pt[1]) }; Write-Host "되돌림 $exeName AI 확장" }
+    foreach ($pt in $patches) { WriteAt $exe $pt[0] (FromHex $pt[1]) }; Write-Host "되돌림 $exeName"
+  }
   if ($jpState -eq 'new' -or $jpState -eq 'old') {
     Set-ItemProperty -LiteralPath $jpExe -Name IsReadOnly -Value $false
     [System.IO.File]::WriteAllBytes($jpExe, $jpBytes)
