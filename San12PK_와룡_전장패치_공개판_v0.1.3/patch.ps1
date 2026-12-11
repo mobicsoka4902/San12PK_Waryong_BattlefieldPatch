@@ -1,6 +1,6 @@
 ﻿# 삼국지12 PK 와룡패치(CostModZ) 전장 패치 공개판 v0.1.3 — 적용 / 되돌리기
 #   게임 자료는 들어 있지 않습니다. 내 게임의 원본 파일을 읽어 바뀐 부분만 이 묶음의 data 폴더에서 가져와 조립합니다.
-#   적용.bat      : 게임 파일을 검사한 뒤 한꺼번에 적용 (원본은 이 폴더의 backup 에 보관)
+#   적용.bat      : 게임 파일을 검사한 뒤 한꺼번에 적용 (원본은 이 폴더의 backup 에 보관). 발탁 랜덤 패치·보물 몰수 스크립트도 같이 넣음
 #   되돌리기.bat  : 전부 원래대로 (AI 확장이 켜져 있으면 그것도 함께)
 #   AI확장_켜기.bat / AI확장_끄기.bat : AI 지점 10→16칸 확장만 따로 켜고 끔 (적용.bat 을 먼저 실행한 뒤에)
 param([switch]$Restore, [string]$Game = '', [string]$Ext = '')
@@ -416,6 +416,25 @@ $patchesExtJp = @(
   @(164176L,'8B480CBAFFFF4FFF','E97B0DD436909090'),
   @(28736160L,'0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000','608B730C8DBE8403000081C61C0200008BD6B90F000000F3A58BFA33C0B95A000000F3AB618D8D20FFFFFFE9BFD42BC98B480C85C974168D91C0030000816128FFFF4FFF83C13C3BCA72F2C3CCCCCCCC')
 )
+# 발탁 랜덤 패치 (시골아조씨 님, v1.6.5) — «발탁특기+전법랜덤, 난이도 쉬움, 포로 보물 압수 끔» 으로 고정해 넣음. CostModZ 전용(일본판에는 없음).
+#   발탁랜덤패치.exe 가 원본 CostModZ 에 쓰는 내용을 그대로 옮긴 것: 아래 8곳 + .yingxue 구역 끝의 16KB 블록(data\Baltak_v165.bin).
+#   위 $patches / $patchesExt 와 겹치는 자리는 없음(이 패치는 파일 0x1F5DAF0 에서 끝나고 블록은 0x1F60000 부터).
+$btOff = 32899072L; $btLen = 16384; $btFile = 'Baltak_v165.bin'
+$btSha = '4F1C329155EB9A79B73A072A0CB5EAD66258330F436BEA8A8FFF392039CBCAC9'
+$btZeroSha = '4FE7B59AF6DE3B665B67788CC2F99892AB827EFAE3A467342B3BB4E3BC8E5BFE'   # 0 으로 찬 16384바이트
+$patchesBt = @(
+  @(1591920L,'3DDB050000','E918CAFD36'),
+  @(1708928L,'558BEC83E4F8','E98D1BFC3690'),
+  @(28723136L,'8387B00000009C','E9ECB83F009090'),
+  @(28742522L,'E988EF3BC9','E9F36C3F00'),
+  @(28742821L,'E956350000','E9B66B3F00'),
+  @(28745465L,'053F5B4837','E94E7B3F00'),
+  @(28745504L,'0FB60C3183E941','E9707B3F009090'),
+  @(28746326L,'83C41061C3','E9AB783F00')
+)
+# 포로 보물 몰수 스크립트 (SRX 님) — 매달 초, 포로가 가진 보물을 가둔 세력의 군주에게 넘김. CostModZ 의 규칙 엔진(SystemCLS.dll)이 읽음.
+$clsFile = '1. 와룡특기_포로보물몰수.cls'; $clsSha = '31E78A5DA0B1C7B04CE62DD02D08F6B015424603EA361E2576F38C1D7527D6BB'
+$clsHook = @(285714L, 'E88996D236')   # CostModZ 가 규칙 엔진을 부르는 자리(있어야 스크립트가 돎)
 $exe = Join-Path $game $exeName; $jpExe = Join-Path $game $jpName
 $hasCm = Test-Path -LiteralPath $exe; $hasJp = Test-Path -LiteralPath $jpExe
 $arcName = 'resfiles_newmap.bin'; $arcSha = '2E656EBA52F613963993107EE583D7AF61C274C95D38628E8B5590C1B18D59FA'
@@ -454,6 +473,25 @@ function ReadAt($path, [long]$off, [int]$size) {
 function WriteAt($path, [long]$off, [byte[]]$buf) {
   $fs = [System.IO.File]::Open($path, 'Open', 'ReadWrite', 'None')
   try { $null = $fs.Seek($off, 'Begin'); $fs.Write($buf, 0, $buf.Length); $fs.Flush() } finally { $fs.Close() }
+}
+function BtState() {
+  # CostModZ 의 발탁 패치 자리 상태: orig(전부 원본) / new(전부 이 패치의 것) / part(원본과 이 패치의 것이 섞임 = 쓰다 만 상태) / other(다른 설정·다른 판)
+  $o = 0; $n = 0
+  foreach ($pt in $patchesBt) {
+    $cur = Hex (ReadAt $exe $pt[0] ($pt[1].Length/2))
+    if ($cur -eq $pt[1]) { $o++ } elseif ($cur -eq $pt[2]) { $n++ } else { return 'other' }
+  }
+  $bh = HashOf (ReadAt $exe $btOff $btLen)
+  if ($bh -eq $btZeroSha) { $o++ } elseif ($bh -eq $btSha) { $n++ } else { return 'other' }
+  if ($n -eq 0) { return 'orig' } elseif ($o -eq 0) { return 'new' } else { return 'part' }
+}
+function ClsState() {
+  # 보물 몰수 스크립트 상태: noengine(규칙 엔진이 없어 넣어도 안 돎) / absent / ours / other(같은 이름인데 내용이 다름)
+  if ((Hex (ReadAt $exe $clsHook[0] ($clsHook[1].Length/2))) -ne $clsHook[1]) { return 'noengine' }
+  if (-not (Test-Path -LiteralPath (Join-Path $game 'SystemCLS.dll'))) { return 'noengine' }
+  $cp = [System.IO.Path]::Combine($game, 'rules', 'CLS', 'Scenario0', $clsFile)
+  if (-not (Test-Path -LiteralPath $cp)) { return 'absent' }
+  if ((HashOf ([System.IO.File]::ReadAllBytes($cp))) -eq $clsSha) { return 'ours' } else { return 'other' }
 }
 function TocOf($path, [int]$idx) {
   $b = ReadAt $path 0 16
@@ -818,7 +856,7 @@ foreach ($it in $items) {
   $plan += ,@{ it=$it; path=$p; toc=$t; state=$st; built=$built }
   Write-Host ("확인 [{0}] {1,-24} 현재: {2}" -f $it.grp, $it.name, $(if ($st -eq 'orig') {'원본'} else {'적용됨'}))
 }
-$extOn = $false
+$extOn = $false; $btState = 'none'; $clsState = 'none'
 if ($hasCm) {
   $eo = 0; $en = 0
   foreach ($pt in $patches) {
@@ -828,6 +866,14 @@ if ($hasCm) {
   Write-Host "확인 $exeName $($patches.Count)곳  원본 $eo / 적용됨 $en"
   $ec = ExtCount; $extOn = ($ec[1] -gt 0)
   if ($extOn) { Write-Host "확인 $exeName AI 확장 켜짐 ($($ec[1])/$($patchesExt.Count)곳)" }
+  if ((HashOf ([System.IO.File]::ReadAllBytes((Join-Path $data $btFile)))) -ne $btSha) { throw "data\$btFile 파일이 손상됐습니다." }
+  if ((HashOf ([System.IO.File]::ReadAllBytes((Join-Path $data $clsFile)))) -ne $clsSha) { throw "data\$clsFile 파일이 손상됐습니다." }
+  $btState = BtState; $clsState = ClsState
+  Write-Host ("확인 $exeName 발탁 랜덤 패치 현재: {0}" -f $(switch ($btState) { 'orig' {'원본'} 'new' {'적용됨'} 'part' {'일부만 적용됨'} default {'다른 설정 또는 다른 판'} }))
+  if ($btState -eq 'other') { Write-Host '건너뜀 발탁 랜덤 패치: 발탁랜덤패치 프로그램으로 다른 설정이나 다른 판이 적용돼 있어 그 자리는 손대지 않습니다. (바꾸려면 그 프로그램의 [되돌리기]를 먼저 누른 뒤 다시 실행해 주세요.)' -ForegroundColor Yellow }
+  Write-Host ("확인 보물 몰수 스크립트 현재: {0}" -f $(switch ($clsState) { 'absent' {'없음'} 'ours' {'들어 있음'} 'other' {'같은 이름의 다른 파일이 있음'} default {'규칙 엔진 없음'} }))
+  if ($clsState -eq 'noengine') { Write-Host '건너뜀 보물 몰수 스크립트: 이 실행 파일에 규칙 엔진 연결이 없거나 게임 폴더에 SystemCLS.dll 이 없어 넣어도 동작하지 않습니다.' -ForegroundColor Yellow }
+  if ($clsState -eq 'other') { Write-Host "건너뜀 보물 몰수 스크립트: rules\CLS\Scenario0 에 같은 이름의 다른 파일이 있어 손대지 않습니다." -ForegroundColor Yellow }
 }
 # 일본판: 파일 전체 해시로 판정. 이 판이 아니면 이 파일만 건너뜀 (CostModZ 쪽은 계속 진행)
 $jpState = 'none'; $jpBytes = $null; $jpExt = $false
@@ -908,6 +954,20 @@ if (-not $Restore) {
     foreach ($pt in $patches) { WriteAt $exe $pt[0] (FromHex $pt[2]) }
     foreach ($pt in $patches) { if ((Hex (ReadAt $exe $pt[0] ($pt[2].Length/2))) -ne $pt[2]) { throw "$exeName 쓰기 확인 실패" } }
     Write-Host "적용 $exeName $($patches.Count)곳"
+    if ($btState -eq 'orig' -or $btState -eq 'part') {
+      $bb = [System.IO.File]::ReadAllBytes((Join-Path $data $btFile))
+      WriteAt $exe $btOff $bb
+      foreach ($pt in $patchesBt) { WriteAt $exe $pt[0] (FromHex $pt[2]) }
+      if ((BtState) -ne 'new') { throw "$exeName 발탁 랜덤 패치 쓰기 확인 실패" }
+      Write-Host "적용 $exeName 발탁 랜덤 패치 v1.6.5 (특기+전법 랜덤, 쉬움) $($patchesBt.Count)곳 + 블록"
+    } elseif ($btState -eq 'new') { Write-Host '건너뜀 발탁 랜덤 패치 (이미 적용됨)' }
+    if ($clsState -eq 'absent') {
+      $cd = [System.IO.Path]::Combine($game, 'rules', 'CLS', 'Scenario0')
+      New-Item -ItemType Directory -Force -Path $cd | Out-Null
+      Copy-Item -LiteralPath (Join-Path $data $clsFile) -Destination (Join-Path $cd $clsFile)
+      if ((ClsState) -ne 'ours') { throw '보물 몰수 스크립트 쓰기 확인 실패' }
+      Write-Host "적용 보물 몰수 스크립트 (rules\CLS\Scenario0\$clsFile)"
+    } elseif ($clsState -eq 'ours') { Write-Host '건너뜀 보물 몰수 스크립트 (이미 들어 있음)' }
   }
   if ($jpState -eq 'orig' -or $jpState -eq 'old') {
     $jbk = Join-Path $bak ($jpName + '.before'); if ($jpState -eq 'orig' -and -not (Test-Path -LiteralPath $jbk)) { Copy-Item -LiteralPath $jpExe $jbk }
@@ -917,6 +977,7 @@ if (-not $Restore) {
     Write-Host "적용 $jpName $($patchesJp.Count - 3)곳 (끝에 구역 덧붙임)"
   } elseif ($jpState -eq 'new') { Write-Host "건너뜀 $jpName (이미 적용됨)" }
   if ($extOn -or $jpExt) { Write-Host 'AI 확장은 켜진 그대로 두었습니다.' }
+  if ($jpState -ne 'none' -and $jpState -ne 'skip') { Write-Host "참고: 발탁 랜덤 패치와 보물 몰수는 $exeName 에만 들어갑니다($jpName 에는 없음)." }
   Write-Host ''; Write-Host '적용 완료.' -ForegroundColor Green
 } else {
   # 되돌리기 전 검사 — 백업이 하나라도 없거나 틀리면 아무것도 쓰지 않고 멈춤 (반만 되돌아가는 것을 막음)
@@ -945,6 +1006,17 @@ if (-not $Restore) {
     Set-ItemProperty -LiteralPath $exe -Name IsReadOnly -Value $false
     if ($extOn) { foreach ($pt in $patchesExt) { WriteAt $exe $pt[0] (FromHex $pt[1]) }; Write-Host "되돌림 $exeName AI 확장" }
     foreach ($pt in $patches) { WriteAt $exe $pt[0] (FromHex $pt[1]) }; Write-Host "되돌림 $exeName"
+    if ($btState -eq 'new' -or $btState -eq 'part') {
+      foreach ($pt in $patchesBt) { WriteAt $exe $pt[0] (FromHex $pt[1]) }
+      WriteAt $exe $btOff (New-Object byte[] $btLen)
+      if ((BtState) -ne 'orig') { throw "$exeName 발탁 랜덤 패치 되돌리기 확인 실패" }
+      Write-Host "되돌림 $exeName 발탁 랜덤 패치"
+    }
+    if ($clsState -eq 'ours') {
+      $cp = [System.IO.Path]::Combine($game, 'rules', 'CLS', 'Scenario0', $clsFile)
+      Set-ItemProperty -LiteralPath $cp -Name IsReadOnly -Value $false; Remove-Item -LiteralPath $cp -Force
+      Write-Host '삭제 보물 몰수 스크립트'
+    }
   }
   if ($jpState -eq 'new' -or $jpState -eq 'old') {
     Set-ItemProperty -LiteralPath $jpExe -Name IsReadOnly -Value $false
