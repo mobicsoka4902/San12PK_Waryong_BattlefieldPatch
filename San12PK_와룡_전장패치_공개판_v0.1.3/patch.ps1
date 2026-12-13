@@ -1,7 +1,8 @@
 ﻿# 삼국지12 PK 와룡패치(CostModZ) 전장 패치 공개판 v0.1.3 (발탁 랜덤 패치 v1.6.9 · 포로 보물 몰수 포함) — 적용 / 되돌리기
 #   게임 자료는 들어 있지 않습니다. 내 게임의 원본 파일을 읽어 바뀐 부분만 이 묶음의 data 폴더에서 가져와 조립합니다.
 #   적용.bat      : 게임 파일을 검사한 뒤 한꺼번에 적용 (원본은 이 폴더의 backup 에 보관). 발탁 랜덤 패치·보물 몰수 스크립트도 같이 넣음(CostModZ 전용)
-#   되돌리기.bat  : 전부 원래대로 (발탁 랜덤 패치·보물 몰수 스크립트 포함)
+#   되돌리기.bat  : 전부 원래대로 (발탁 랜덤 패치·보물 몰수 스크립트 포함. 대기만성이 켜져 있으면 먼저 끔)
+#   LateBloomer_On.bat / LateBloomer_Off.bat : 대기만성 패치만 따로 켜고 끔 (late_bloomer.ps1, 기본은 꺼짐)
 param([switch]$Restore, [string]$Game = '')
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot; $bak = Join-Path $here 'backup'; $data = Join-Path $here 'data'
@@ -800,6 +801,15 @@ if (-not $Restore) {
            '아무것도 바꾸지 않았습니다. 패치를 처음 적용한 폴더(backup 폴더가 있는 곳)의 되돌리기.bat 을 실행해 주세요.')
   }
   Write-Host '확인 되돌리기에 필요한 백업'
+  # 대기만성 패치(late_bloomer.ps1)가 켜져 있으면 그것부터 끈다. 그 코드가 남은 채 이 패치만 되돌리면 안 되기 때문.
+  if ($hasCm -and (Hex (ReadAt $exe 0x1AE5CD 12)) -eq 'E85D26FB3690909090909090') {
+    Write-Host '대기만성 패치가 켜져 있어 먼저 끕니다.'
+    $lbPs = Join-Path $here 'late_bloomer.ps1'
+    if (-not (Test-Path -LiteralPath $lbPs)) { throw '대기만성 패치가 켜져 있는데 late_bloomer.ps1 이 이 폴더에 없습니다. 대기만성을 켠 폴더의 LateBloomer_Off.bat 을 먼저 실행해 주세요. 아무것도 바꾸지 않았습니다.' }
+    Set-ItemProperty -LiteralPath $exe -Name IsReadOnly -Value $false
+    & (Get-Process -Id $PID).Path -NoProfile -ExecutionPolicy Bypass -File $lbPs -Mode off -Game $game
+    if ($LASTEXITCODE -ne 0 -or (Hex (ReadAt $exe 0x1AE5CD 12)) -ne '89B5A8FBFFFF89B5B4FBFFFF') { throw '대기만성 패치를 끄지 못했습니다. 다른 것은 바꾸지 않았습니다.' }
+  }
   if ($hasCm) {
     Set-ItemProperty -LiteralPath $exe -Name IsReadOnly -Value $false
     foreach ($pt in $patches) { WriteAt $exe $pt[0] (FromHex $pt[1]) }; Write-Host "되돌림 $exeName"
