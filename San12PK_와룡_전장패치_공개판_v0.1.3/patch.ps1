@@ -1,7 +1,9 @@
-﻿# 삼국지12 PK 와룡패치(CostModZ) 전장 패치 공개판 v0.1.3 (발탁 랜덤 패치 v1.6.9 · 포로 보물 몰수 포함) — 적용 / 되돌리기
+﻿# 삼국지12 PK 와룡패치(CostModZ) 전장 패치 공개판 (발탁 분리판 초안, v0.1.3 기반 · 포로 보물 몰수 포함) — 적용 / 되돌리기
+#   발탁 패치는 이제 넣지 않습니다. 시골아조씨 님의 와룡 발탁패치(v1.9.0 이상)를 따로 설치하세요(이 패치를 먼저 적용한 뒤).
 #   게임 자료는 들어 있지 않습니다. 내 게임의 원본 파일을 읽어 바뀐 부분만 이 묶음의 data 폴더에서 가져와 조립합니다.
-#   적용.bat      : 게임 파일을 검사한 뒤 한꺼번에 적용 (원본은 이 폴더의 backup 에 보관). 발탁 랜덤 패치·보물 몰수 스크립트도 같이 넣음(CostModZ 전용)
-#   되돌리기.bat  : 전부 원래대로 (발탁 랜덤 패치·보물 몰수 스크립트 포함. 대기만성이 켜져 있으면 먼저 끔)
+#   적용.bat      : 게임 파일을 검사한 뒤 한꺼번에 적용 (원본은 이 폴더의 backup 에 보관). 보물 몰수 스크립트도 같이 넣음(CostModZ 전용). 발탁 패치 자리는 손대지 않음
+#   되돌리기.bat  : 전부 원래대로 (보물 몰수 스크립트 포함. 대기만성이 켜져 있으면 먼저 끔).
+#                   예전 판(v0.1.3)이 넣은 발탁 v1.6.9 가 남아 있으면 그것도 걷어냄. 따로 설치한 발탁패치(v1.9.0 등)는 손대지 않음
 #   LateBloomer_On.bat / LateBloomer_Off.bat : 대기만성 패치만 따로 켜고 끔 (late_bloomer.ps1, 기본은 꺼짐)
 param([switch]$Restore, [string]$Game = '')
 $ErrorActionPreference = 'Stop'
@@ -301,10 +303,10 @@ $patchesJp = @(
   @(584034L,'837D08007525','837D08017425'),
   @(28736064L,'0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000','83F91E720D83F92077080FB681429A1637C383C1F283C8FF83F908E9F9132DC9010301CCCCCCCCCCCCCCCCCCCCCCCCCCC740680100000085DB7407C7406802000000E99F082DC9CCCCCCCCCCCCCCCCCC')
 )
-# 발탁 랜덤 패치 (시골아조씨 님, v1.6.9) — «발탁특기+전법랜덤, 난이도 쉬움, 포로 보물 압수 끔» 으로 고정해 넣음. CostModZ 전용(일본판에는 없음).
-#   발탁랜덤패치.exe v1.6.9 가 원본 CostModZ 에 쓰는 내용을 그대로 옮긴 것: 아래 8곳 + .yingxue 구역 끝의 16KB 블록(data\Baltak_v169.bin).
-#   위 $patches 와 겹치는 자리는 없음(그쪽은 파일 0x1F5DA27 에서 끝나고 블록은 0x1F60000 부터).
-$btOff = 32899072L; $btLen = 16384; $btFile = 'Baltak_v169.bin'
+# 예전 판(v0.1.3)이 넣던 발탁 랜덤 패치 v1.6.9 (시골아조씨 님) — 이 판부터는 넣지 않음. 알아보고(되돌리기 때) 걷어내는 데만 씀.
+#   v1.6.9 가 쓰던 자리: 아래 8곳 + .yingxue 구역 끝의 16KB 블록(파일 0x1F60000). 블록 내용은 해시로만 알아봄(이 묶음에 들어 있지 않음).
+#   발탁패치 v1.9.0 은 같은 16KB 자리와 그 밖의 빈 자리를 쓰며, 이 자리들은 아래 'other'(다른 판)로 보여 손대지 않음.
+$btOff = 32899072L; $btLen = 16384
 $btSha = '8F7D761113F7FCEB96E4D5DBCCAA7C6337739E933104BABBAA67E77DB458C263'
 $btZeroSha = '4FE7B59AF6DE3B665B67788CC2F99892AB827EFAE3A467342B3BB4E3BC8E5BFE'   # 0 으로 찬 16384바이트
 $patchesBt = @(
@@ -688,11 +690,12 @@ if ($hasCm) {
     if ($cur -eq $pt[1]) { $eo++ } elseif ($cur -eq $pt[2]) { $en++ } else { throw ("$exeName 0x{0:X} 자리 내용이 예상과 다릅니다(다른 판이거나 다른 패치가 적용됨)." -f $pt[0]) }
   }
   Write-Host "확인 $exeName $($patches.Count)곳  원본 $eo / 적용됨 $en"
-  if ((HashOf ([System.IO.File]::ReadAllBytes((Join-Path $data $btFile)))) -ne $btSha) { throw "data\$btFile 파일이 손상됐습니다." }
   if ((HashOf ([System.IO.File]::ReadAllBytes((Join-Path $data $clsFile)))) -ne $clsSha) { throw "data\$clsFile 파일이 손상됐습니다." }
   $btState = BtState; $clsState = ClsState
-  Write-Host ("확인 $exeName 발탁 랜덤 패치 현재: {0}" -f $(switch ($btState) { 'orig' {'원본'} 'new' {'적용됨'} 'part' {'일부만 적용됨'} default {'다른 설정 또는 다른 판'} }))
-  if ($btState -eq 'other') { Write-Host '건너뜀 발탁 랜덤 패치: 발탁랜덤패치 프로그램으로 다른 설정이나 다른 판이 적용돼 있어 그 자리는 손대지 않습니다. (바꾸려면 그 프로그램의 [되돌리기]를 먼저 누른 뒤 다시 실행해 주세요.)' -ForegroundColor Yellow }
+  Write-Host ("확인 $exeName 발탁 패치 자리: {0}" -f $(switch ($btState) { 'orig' {'비어 있음(발탁패치 없음)'} 'new' {'예전 판(v0.1.3)이 넣은 v1.6.9'} 'part' {'예전 판(v0.1.3)이 넣은 v1.6.9 일부'} default {'따로 설치한 발탁패치(v1.9.0 등) 또는 다른 판'} }))
+  if (-not $Restore) { Write-Host '참고: 이 판은 발탁 패치 자리를 바꾸지 않습니다. 발탁패치는 시골아조씨 님의 와룡 발탁패치(v1.9.0 이상)를 따로 설치하세요.' -ForegroundColor Yellow }
+  if ((-not $Restore) -and ($btState -eq 'new' -or $btState -eq 'part')) { Write-Host '참고: 예전 판이 넣은 발탁 v1.6.9 가 남아 있습니다. 그대로 두며, 발탁패치 v1.9.0 을 설치하면 그 프로그램이 알아서 걷어냅니다.' -ForegroundColor Yellow }
+  if ($Restore -and $btState -eq 'other') { Write-Host '건너뜀 발탁 패치: 따로 설치한 발탁패치(v1.9.0 등)라 이 되돌리기에서는 손대지 않습니다. 지우려면 그 프로그램의 되돌리기를 쓰세요.' -ForegroundColor Yellow }
   Write-Host ("확인 보물 몰수 스크립트 현재: {0}" -f $(switch ($clsState) { 'absent' {'없음'} 'ours' {'들어 있음'} 'other' {'같은 이름의 다른 파일이 있음'} default {'규칙 엔진 없음'} }))
   if ($clsState -eq 'noengine') { Write-Host '건너뜀 보물 몰수 스크립트: 이 실행 파일에 규칙 엔진 연결이 없거나 게임 폴더에 SystemCLS.dll 이 없어 넣어도 동작하지 않습니다.' -ForegroundColor Yellow }
   if ($clsState -eq 'other') { Write-Host "건너뜀 보물 몰수 스크립트: rules\CLS\Scenario0 에 같은 이름의 다른 파일이 있어 손대지 않습니다." -ForegroundColor Yellow }
@@ -776,13 +779,6 @@ if (-not $Restore) {
     foreach ($pt in $patches) { WriteAt $exe $pt[0] (FromHex $pt[2]) }
     foreach ($pt in $patches) { if ((Hex (ReadAt $exe $pt[0] ($pt[2].Length/2))) -ne $pt[2]) { throw "$exeName 쓰기 확인 실패" } }
     Write-Host "적용 $exeName $($patches.Count)곳"
-    if ($btState -eq 'orig' -or $btState -eq 'part') {
-      $bb = [System.IO.File]::ReadAllBytes((Join-Path $data $btFile))
-      WriteAt $exe $btOff $bb
-      foreach ($pt in $patchesBt) { WriteAt $exe $pt[0] (FromHex $pt[2]) }
-      if ((BtState) -ne 'new') { throw "$exeName 발탁 랜덤 패치 쓰기 확인 실패" }
-      Write-Host "적용 $exeName 발탁 랜덤 패치 v1.6.9 (특기+전법 랜덤, 쉬움) $($patchesBt.Count)곳 + 블록"
-    } elseif ($btState -eq 'new') { Write-Host '건너뜀 발탁 랜덤 패치 (이미 적용됨)' }
     if ($clsState -eq 'absent') {
       $cd = [System.IO.Path]::Combine($game, 'rules', 'CLS', 'Scenario0')
       New-Item -ItemType Directory -Force -Path $cd | Out-Null
@@ -798,7 +794,7 @@ if (-not $Restore) {
     if ((HashOf ([System.IO.File]::ReadAllBytes($jpExe))) -ne $jpNewSha) { throw "$jpName 쓰기 확인 실패" }
     Write-Host "적용 $jpName $($patchesJp.Count - 3)곳 (끝에 구역 덧붙임)"
   } elseif ($jpState -eq 'new') { Write-Host "건너뜀 $jpName (이미 적용됨)" }
-  if ($jpState -ne 'none' -and $jpState -ne 'skip') { Write-Host "참고: 발탁 랜덤 패치와 보물 몰수는 $exeName 에만 들어갑니다($jpName 에는 없음)." }
+  if ($jpState -ne 'none' -and $jpState -ne 'skip') { Write-Host "참고: 보물 몰수는 $exeName 에만 들어갑니다($jpName 에는 없음)." }
   Write-Host ''; Write-Host '적용 완료.' -ForegroundColor Green
 } else {
   # 되돌리기 전 검사 — 백업이 하나라도 없거나 틀리면 아무것도 쓰지 않고 멈춤 (반만 되돌아가는 것을 막음)
@@ -839,7 +835,7 @@ if (-not $Restore) {
       foreach ($pt in $patchesBt) { WriteAt $exe $pt[0] (FromHex $pt[1]) }
       WriteAt $exe $btOff (New-Object byte[] $btLen)
       if ((BtState) -ne 'orig') { throw "$exeName 발탁 랜덤 패치 되돌리기 확인 실패" }
-      Write-Host "되돌림 $exeName 발탁 랜덤 패치"
+      Write-Host "되돌림 $exeName 예전 판이 넣은 발탁 v1.6.9"
     }
     if ($clsState -eq 'ours') {
       $cp = [System.IO.Path]::Combine($game, 'rules', 'CLS', 'Scenario0', $clsFile)
