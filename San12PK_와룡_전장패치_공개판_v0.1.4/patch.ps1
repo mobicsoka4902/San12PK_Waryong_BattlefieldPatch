@@ -367,7 +367,7 @@ $clsFile = '1. 와룡특기_포로보물몰수.cls'; $clsSha = '31E78A5DA0B1C7B0
 $clsHook = @(285714L, 'E88996D236')   # CostModZ 가 규칙 엔진을 부르는 자리(있어야 스크립트가 돎)
 $exe = Join-Path $game $exeName; $jpExe = Join-Path $game $jpName
 $hasCm = Test-Path -LiteralPath $exe; $hasJp = Test-Path -LiteralPath $jpExe
-$arcName = 'resfiles_newmap.bin'; $arcSha = 'D48549EC872A78D6626F6F260F73509C96930C26BC363AC2C49A27A2FC1C97BB'
+$arcName = 'resfiles_newmap.bin'; $arcSha = '044F862DC3FE1EBF7E9121CB58BA90F7EC9705B854E59B77F30503BEBD341515'
 $arcOldShas = @('2E656EBA52F613963993107EE583D7AF61C274C95D38628E8B5590C1B18D59FA')   # 이전 판(v0.1.2·v0.1.3)의 것
 $oldVer = '이 패치의 이전 판(v0.1.3 이하)이 적용돼 있습니다. 이전 판 폴더의 되돌리기.bat 을 먼저 실행한 뒤 이 판을 다시 적용해 주세요. 아무것도 바꾸지 않았습니다.'
 $sha = [System.Security.Cryptography.SHA256]::Create()
