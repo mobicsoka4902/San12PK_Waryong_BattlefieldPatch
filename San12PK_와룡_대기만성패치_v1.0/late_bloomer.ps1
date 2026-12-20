@@ -12,6 +12,7 @@ $exeName = 'San12PK CostModZ.exe'
 trap { Write-Host ''; Write-Host ('오류: ' + $_) -ForegroundColor Red; Write-Host '아무것도 더 바꾸지 않고 멈췄습니다.' -ForegroundColor Red; exit 1 }
 $cands = @($Game, 'D:\Program Files (x86)\Steam\steamapps\common\San12WPK', (Split-Path $here -Parent), 'C:\Program Files (x86)\Steam\steamapps\common\San12WPK')
 function ExeIn([string]$d) { if (-not $d) { return $false }; try { return (Test-Path -LiteralPath ([System.IO.Path]::Combine($d, $exeName))) } catch { return $false } }
+if ($Game -and -not (ExeIn $Game.Trim('"'))) { throw "지정한 게임 폴더에 San12PK CostModZ.exe 가 없습니다: $Game" }
 $gdir = $null
 foreach ($c in $cands) { if (ExeIn $c) { $gdir = $c; break } }
 while (-not $gdir) {

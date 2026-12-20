@@ -14,6 +14,8 @@ trap { Write-Host ''; Write-Host ('오류: ' + $_) -ForegroundColor Red; Write-H
 $cands = @($Game, 'D:\Program Files (x86)\Steam\steamapps\common\San12WPK', (Split-Path $here -Parent), 'C:\Program Files (x86)\Steam\steamapps\common\San12WPK')
 # Join-Path 는 없는 드라이브(예: D:)를 받으면 오류를 내므로 경로 문자열만 잇는다.
 function ExeIn([string]$d) { if (-not $d) { return $false }; try { return ((Test-Path -LiteralPath ([System.IO.Path]::Combine($d, $exeName))) -or (Test-Path -LiteralPath ([System.IO.Path]::Combine($d, $jpName)))) } catch { return $false } }
+# -Game 으로 폴더를 줬는데 거기에 실행 파일이 없으면 다른 폴더로 넘어가지 않고 멈춘다.
+if ($Game -and -not (ExeIn $Game.Trim('"'))) { throw "지정한 게임 폴더에 San12PK CostModZ.exe 도 San12PK.exe 도 없습니다: $Game" }
 $game = $null
 foreach ($c in $cands) {
   if (ExeIn $c) { $game = $c; break }
@@ -368,6 +370,7 @@ $clsHook = @(285714L, 'E88996D236')   # CostModZ 가 규칙 엔진을 부르는 
 $exe = Join-Path $game $exeName; $jpExe = Join-Path $game $jpName
 $hasCm = Test-Path -LiteralPath $exe; $hasJp = Test-Path -LiteralPath $jpExe
 $arcName = 'resfiles_newmap.bin'; $arcSha = '044F862DC3FE1EBF7E9121CB58BA90F7EC9705B854E59B77F30503BEBD341515'
+$nmSha = 'B0BDA2DFAE6905107C89A2BD01B0123DE983571FD193C158899BF111AF21EDE8'   # data\newmap.txt (줄 끝 문자 CR 빼고 계산)
 $arcOldShas = @('2E656EBA52F613963993107EE583D7AF61C274C95D38628E8B5590C1B18D59FA')   # 이전 판(v0.1.2·v0.1.3)의 것
 $oldVer = '이 패치의 이전 판(v0.1.3 이하)이 적용돼 있습니다. 이전 판 폴더의 되돌리기.bat 을 먼저 실행한 뒤 이 판을 다시 적용해 주세요. 아무것도 바꾸지 않았습니다.'
 $sha = [System.Security.Cryptography.SHA256]::Create()
@@ -732,6 +735,25 @@ public static class S12Pub
 '@
 if (Get-Process | Where-Object { $_.ProcessName -like 'San12*' }) { throw '게임이 실행 중입니다. 게임을 끄고 다시 실행해 주세요.' }
 $old = '와룡패치 기준 원본이 아니거나, 다른 맵 패치(예: SRX님 맵 패치)나 이 패치의 다른 판이 적용돼 있습니다. 그 패치를 먼저 되돌려 주세요.'
+if (-not $Restore) {
+  # 이전 판(v0.1.3 이하)이 적용돼 있으면 다른 검사보다 먼저 알린다.
+  $ap0 = Join-Path $game $arcName
+  if ((Test-Path -LiteralPath $ap0) -and ((Get-Item -LiteralPath $ap0).Length -lt 100MB) -and ($arcOldShas -contains (HashOf ([System.IO.File]::ReadAllBytes($ap0))))) { throw $oldVer }
+  if ($hasCm -and (Hex (ReadAt $exe 1611360L 5)) -eq 'E99B50FD36') { throw $oldVer }
+  # 패치 폴더(data)가 온전한지 먼저 본다.
+  $reget = '패치 묶음을 다시 받아 새 폴더에 풀어 주세요.'
+  $nmPath = Join-Path $data 'newmap.txt'
+  if (-not (Test-Path -LiteralPath $nmPath)) { throw "패치 폴더의 파일이 없습니다: data\newmap.txt. $reget" }
+  $nmTxt = ([System.IO.File]::ReadAllText($nmPath, [System.Text.Encoding]::UTF8)) -replace "`r", ''
+  if ((HashOf ([System.Text.Encoding]::UTF8.GetBytes($nmTxt))) -ne $nmSha) { throw "패치 폴더의 data\newmap.txt 내용이 받은 것과 다릅니다(손상). $reget" }
+  foreach ($ln in $nmTxt.Split("`n")) {
+    $nf = $ln.Split("`t")
+    if ($nf[0] -eq 'E') {
+      $df = $nf[$nf.Length - 1]
+      if (-not (Test-Path -LiteralPath (Join-Path $data ($df -replace '/', '\')))) { throw "패치 폴더의 파일이 없습니다: data\$df. $reget" }
+    }
+  }
+}
 
 # 1) 검사 — 아무것도 쓰기 전에 전부 확인
 foreach ($m in $must) {
