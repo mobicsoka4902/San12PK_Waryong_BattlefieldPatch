@@ -1,5 +1,5 @@
 N	256
-LEN	465878908
+LEN	503981388
 E	0	2064	run	resfiles_03.bin	526364	6959e7c1237706b5d8189cc7e89518f9525d1040	jy_Stage.runs
 E	1	528432	run	resfiles_03.bin	262152	85ce6981f48ec391abc5fbea23767aaba406fb60	jy_CellDepth.runs
 E	2	790592	run	resfiles_02.bin	516112	e19426292b476dc7bd56993c5823967125057687	jy_Bmp2World.runs
@@ -135,17 +135,17 @@ E	131	371598720	file	v/yl_BtlObjRelocatable_bf13_pk39.s12
 E	132	371600720	mixz	resfiles_25_pk.bin	12	4bda7653152cf22a7c34d18d2df63993ac6f31e8	v/yl_BtlObjRelocatable_bf13_pk12.mz
 E	133	376123264	runz	resfiles_23_pk.bin	73	19200	07f69d85d34833bf711223fff57ad3359b568ada,c59a3b9dc58bf11c42cc101aaa62dabf6de20be1	v/yl_yl_23pk73.rz
 E	134	376142464	runz	resfiles_23_pk.bin	75	1080	4409a19bc7eea10e2f00e96b9a90452d80bbfb49	v/yl_yl_23pk75.rz
-E	135	376143552	runz	resfiles_00.bin	84	526364	bd8849eba9bf48c27487995ec7189b116ed8570b,56a35ccce7ac800c0f404d5e1a5e7e46a86f3294	v/jq_StageData_CF01_CG.rz
-E	136	376669920	runz	resfiles_00.bin	51	516112	2809fd02125ce4acbc6c074ee39dab291783ebc7,273bd22275f7068a630bfa0b0f727b0d3b2c9ab0	v/jq_Bmp2WorldTbl_CF01_CG.rz
-E	137	377186032	runz	resfiles_00.bin	72	528400	5330f546ef835efda7ca5e5968f27990e780624a,9baa080111929ce91bd142c68a2f2c9f17bf02db	v/jq_GridsRenderdFlat_s_CF01_CG.rz
-E	138	377714432	runz	resfiles_00.bin	75	528400	5330f546ef835efda7ca5e5968f27990e780624a,9baa080111929ce91bd142c68a2f2c9f17bf02db	v/jq_GridsRenderdStairs_s_CF01_CG.rz
-E	139	378242832	runz	resfiles_00.bin	78	528400	5330f546ef835efda7ca5e5968f27990e780624a,9baa080111929ce91bd142c68a2f2c9f17bf02db	v/jq_GridsRenderd_s_CF01_CG.rz
-E	140	378771232	runz	resfiles_00.bin	54	16515072	f3c9fc337feadaf8f05d28a607ca797056dc5e89,962274be9f247490f2b5cc783a69fc58383ae3cd	v/jq_BmpMapColor_s_CF01_CG.rz
-E	141	395286304	runz	resfiles_00.bin	57	8257536	91168f8618433fe54c65e11e1a852c9f61517699,959d4b1480920fb166f1dab216c1698e9e9da62e	v/jq_BmpMapXY_s_CF01_CG.rz
-E	142	403543840	runz	resfiles_00.bin	60	8257536	942883e03cc90afe900c5090eed690ef39ec7f4d,0767cac816b0258c41f6a4abc7a049368270922d	v/jq_BmpMapZ_s_CF01_CG.rz
-E	143	411801376	runz	resfiles_00.bin	81	262188	e5c8205865cf53cad38255f33e05295f9cd690aa,7c1ce167c00e9bbfd86de0786102b6b929adf819	v/jq_MiniMap_CF01_CG.rz
-E	144	412063568	runz	resfiles_05_pk.bin	18	1132544	98bbac8bdd595640d2e835b65c23313e4eaaddbd,5a10f08e63e908b9a23e3a77907be0803fdede55	v/jq_BtlMapInfo_CF01.rz
-E	145	413196112	file	BtlObjRelocatable_cf01_CG.s12
+E	135	376143552	runz	resfiles_00.bin	84	526364	bd8849eba9bf48c27487995ec7189b116ed8570b	v/jq_StageData_CF01_CG.rz
+E	136	376669920	runz	resfiles_00.bin	51	516112	2809fd02125ce4acbc6c074ee39dab291783ebc7	v/jq_Bmp2WorldTbl_CF01_CG.rz
+E	137	377186032	runz	resfiles_00.bin	72	528400	5330f546ef835efda7ca5e5968f27990e780624a	v/jq_GridsRenderdFlat_s_CF01_CG.rz
+E	138	377714432	runz	resfiles_00.bin	75	528400	5330f546ef835efda7ca5e5968f27990e780624a	v/jq_GridsRenderdStairs_s_CF01_CG.rz
+E	139	378242832	runz	resfiles_00.bin	78	528400	5330f546ef835efda7ca5e5968f27990e780624a	v/jq_GridsRenderd_s_CF01_CG.rz
+E	140	378771232	runz	resfiles_00.bin	54	16515072	f3c9fc337feadaf8f05d28a607ca797056dc5e89	v/jq_BmpMapColor_s_CF01_CG.rz
+E	141	395286304	runz	resfiles_00.bin	57	8257536	91168f8618433fe54c65e11e1a852c9f61517699	v/jq_BmpMapXY_s_CF01_CG.rz
+E	142	403543840	runz	resfiles_00.bin	60	8257536	942883e03cc90afe900c5090eed690ef39ec7f4d	v/jq_BmpMapZ_s_CF01_CG.rz
+E	143	411801376	runz	resfiles_00.bin	81	262188	e5c8205865cf53cad38255f33e05295f9cd690aa	v/jq_MiniMap_CF01_CG.rz
+E	144	412063568	runz	resfiles_05_pk.bin	18	1132544	98bbac8bdd595640d2e835b65c23313e4eaaddbd	v/jq_BtlMapInfo_CF01.rz
+E	145	413196112	file	v/jq_BtlObjRelocatable_cf01_CG.s12
 E	146	413197408	runz	resfiles_03.bin	339	526364	f7e000d55e9220de5725e50d8947059d772b93f5	v/gd_StageData_bf16_CG.rz
 E	147	413723776	runz	resfiles_02.bin	15	516112	8d4697166075a9b2697475ec49f46997c21fe0e1	v/gd_Bmp2WorldTbl_bf16_CG.rz
 E	148	414239888	runz	resfiles_03.bin	213	528400	f37e71299b4e8e3285a52c57fd238452df1b9b78	v/gd_GridsRenderdFlat_s_bf16_CG.rz
@@ -159,14 +159,26 @@ E	155	449117424	runz	resfiles_05_pk.bin	9	1132544	29c91cb1985e9747828277b6db3253
 E	156	450249968	file	v/gd_BtlObjRelocatable_bf16_pk42.s12
 E	157	450252032	mixz	resfiles_25_pk.bin	15	d783ff8c97c2d9dfa477f4f73558a057e00620ed	v/gd_BtlObjRelocatable_bf16_pk15.mz
 E	158	454342960	runz	resfiles_23_pk.bin	75	1080	4409a19bc7eea10e2f00e96b9a90452d80bbfb49	v/gd_gd_23pk75.rz
-E	159	454344048	file	v/mid_jt.g1t
-E	160	455392672	file	v/mid_sy.g1t
-E	161	456441296	file	v/mid_ys.g1t
-E	162	457489920	file	v/mid_sj.g1t
-E	163	458538544	file	v/mid_yk.g1t
-E	164	459587168	file	v/mid_bw.g1t
-E	165	460635792	file	v/mid_jp.g1t
-E	166	461684416	file	v/mid_bm.g1t
-E	167	462733040	file	v/mid_yl.g1t
-E	168	463781664	file	v/mid_jq.g1t
-E	169	464830288	file	v/mid_gd.g1t
+E	159	454344048	runz	resfiles_00.bin	84	526364	bd8849eba9bf48c27487995ec7189b116ed8570b	v/kj_StageData_CF01_CG.rz
+E	160	454870416	runz	resfiles_00.bin	51	516112	2809fd02125ce4acbc6c074ee39dab291783ebc7	v/kj_Bmp2WorldTbl_CF01_CG.rz
+E	161	455386528	runz	resfiles_00.bin	72	528400	5330f546ef835efda7ca5e5968f27990e780624a	v/kj_GridsRenderdFlat_s_CF01_CG.rz
+E	162	455914928	runz	resfiles_00.bin	75	528400	5330f546ef835efda7ca5e5968f27990e780624a	v/kj_GridsRenderdStairs_s_CF01_CG.rz
+E	163	456443328	runz	resfiles_00.bin	78	528400	5330f546ef835efda7ca5e5968f27990e780624a	v/kj_GridsRenderd_s_CF01_CG.rz
+E	164	456971728	runz	resfiles_00.bin	54	16515072	f3c9fc337feadaf8f05d28a607ca797056dc5e89	v/kj_BmpMapColor_s_CF01_CG.rz
+E	165	473486800	runz	resfiles_00.bin	57	8257536	91168f8618433fe54c65e11e1a852c9f61517699	v/kj_BmpMapXY_s_CF01_CG.rz
+E	166	481744336	runz	resfiles_00.bin	60	8257536	942883e03cc90afe900c5090eed690ef39ec7f4d	v/kj_BmpMapZ_s_CF01_CG.rz
+E	167	490001872	runz	resfiles_00.bin	81	262188	e5c8205865cf53cad38255f33e05295f9cd690aa	v/kj_MiniMap_CF01_CG.rz
+E	168	490264064	runz	resfiles_05_pk.bin	18	1132544	98bbac8bdd595640d2e835b65c23313e4eaaddbd	v/kj_BtlMapInfo_CF01.rz
+E	169	491396608	file	v/kj_BtlObjRelocatable_cf01_CG.s12
+E	170	491397904	file	v/mid_jt.g1t
+E	171	492446528	file	v/mid_sy.g1t
+E	172	493495152	file	v/mid_ys.g1t
+E	173	494543776	file	v/mid_sj.g1t
+E	174	495592400	file	v/mid_yk.g1t
+E	175	496641024	file	v/mid_bw.g1t
+E	176	497689648	file	v/mid_jp.g1t
+E	177	498738272	file	v/mid_bm.g1t
+E	178	499786896	file	v/mid_yl.g1t
+E	179	500835520	file	v/mid_jq.g1t
+E	180	501884144	file	v/mid_gd.g1t
+E	181	502932768	file	v/mid_kj.g1t
