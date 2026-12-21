@@ -708,9 +708,9 @@ public static class S12Pub
 if (Get-Process | Where-Object { $_.ProcessName -like 'San12*' }) { throw '게임이 실행 중입니다. 게임을 끄고 다시 실행해 주세요.' }
 $old = '와룡패치 기준 원본이 아니거나, 다른 맵 패치(예: SRX님 맵 패치)나 이 패치의 다른 판이 적용돼 있습니다. 그 패치를 먼저 되돌려 주세요.'
 if (-not $Restore) {
-  # 이전 판(v0.1.3 이하)이 적용돼 있으면 다른 검사보다 먼저 알린다.
+  # 이전 판(v0.1.3 이하, v0.1.4 시험판)이 적용돼 있으면 다른 검사보다 먼저 알린다.
   $ap0 = Join-Path $game $arcName
-  if ((Test-Path -LiteralPath $ap0) -and ((Get-Item -LiteralPath $ap0).Length -lt 100MB) -and ($arcOldShas -contains (HashOf ([System.IO.File]::ReadAllBytes($ap0))))) { throw $oldVer }
+  if ((Test-Path -LiteralPath $ap0) -and ($arcOldShas -contains (HashOf ([System.IO.File]::ReadAllBytes($ap0))))) { throw $oldVer }
   if ($hasCm -and (Hex (ReadAt $exe 1611360L 5)) -eq 'E99B50FD36') { throw $oldVer }
   # 패치 폴더(data)가 온전한지 먼저 본다.
   $reget = '패치 묶음을 다시 받아 새 폴더에 풀어 주세요.'
