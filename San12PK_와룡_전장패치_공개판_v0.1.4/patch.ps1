@@ -835,8 +835,12 @@ if (-not $Restore) {
     if (-not (Test-Path -LiteralPath (Join-Path $bak ($p.it.name + $ext)))) { $noBak += $p.it.name }
   }
   if ($noBak.Count -gt 0) {
-    throw ('이 패치의 이전 판이 이미 적용돼 있는데, 이 폴더의 backup 에 원본이 없습니다(' + $noBak.Count + '개, 예: ' + $noBak[0] + '). ' +
-           '아무것도 바꾸지 않았습니다. 이전 판 폴더의 되돌리기.bat 을 먼저 실행한 뒤 다시 적용하거나, 이전 판 폴더의 backup 폴더를 이 폴더로 복사한 뒤 다시 실행해 주세요.')
+    if (@($plan | Where-Object { $_.state -eq 'prev' }).Count -gt 0) {
+      throw ('이 패치의 이전 판이 이미 적용돼 있는데, 이 폴더의 backup 에 원본이 없습니다(' + $noBak.Count + '개, 예: ' + $noBak[0] + '). ' +
+             '아무것도 바꾸지 않았습니다. 이전 판 폴더의 되돌리기.bat 을 먼저 실행한 뒤 다시 적용하거나, 이전 판 폴더의 backup 폴더를 이 폴더로 복사한 뒤 다시 실행해 주세요.')
+    }
+    throw ('이 판이 이미 적용돼 있는데, 이 폴더의 backup 에 원본이 없습니다(' + $noBak.Count + '개, 예: ' + $noBak[0] + '). ' +
+           '다른 폴더에서 적용한 것으로 보입니다. 아무것도 바꾸지 않았습니다. 처음 적용한 폴더(backup 폴더가 있는 곳)의 적용.bat·되돌리기.bat 을 쓰거나, 그 폴더의 backup 폴더를 이 폴더로 복사한 뒤 다시 실행해 주세요.')
   }
 }
 $nmBytes = $null
