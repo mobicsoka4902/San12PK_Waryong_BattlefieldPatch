@@ -5,7 +5,7 @@ def edits():
     for ab in range(4):
         e.append((0x374ADF00-B+ab*52, bytes([1]*51)))
     e.append((0x374AC558-B, struct.pack('<4i',40000,40000,40000,40000)))
-    e.append((0x374AC5C0-B, struct.pack('<3i',-3000000,4,7)))
+    e.append((0x374AC5C0-B, struct.pack('<3i',-7000000,3,7)))
     return e
 def orig():
     e=[]

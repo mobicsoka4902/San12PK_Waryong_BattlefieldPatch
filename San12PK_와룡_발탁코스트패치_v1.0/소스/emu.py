@@ -29,7 +29,7 @@ for s in range(40,401):
         i=(i+1)%4
     if sum(a)!=s: continue
     r=run(750,a)
-    exp=max(4,min(7,(s*40000-3000000)//1000000 if s*40000-3000000>=0 else 0))
+    exp=max(3,min(7,(s*40000-7000000)//1000000 if s*40000-7000000>=0 else 0))
     got=r.split(b'\0')[0]
     if got!=b'cost %d'%exp: bad+=1; print('X',s,got,exp)
 print('sums checked, bad',bad)

@@ -1,5 +1,6 @@
 ﻿# 삼국지12 PK 와룡패치(CostModZ) 발탁무장 코스트 패치 v1.0 — 켜기 / 끄기
-#   BaltakCost_On.bat  : 켜기. 발탁무장 코스트 = (통솔+무력+지력+정치 - 75) / 25 (소수점 버림), 최소 4, 최대 7
+#   BaltakCost_On.bat  : 켜기. 발탁무장 코스트 = (통솔+무력+지력+정치 - 175) / 25 (소수점 버림), 최소 3, 최대 7
+#                        불세지재 기준(능력 합 315)이 5 칸 안에 들어가 불세지재가 아니면 3~5, 불세지재면 5~7
 #   BaltakCost_Off.bat : 끄기. 원래 고정값(와룡 7.91 = 7)으로 되돌림
 # 바꾸는 곳은 rules\Scenario*.dc 안의 발탁 코스트 계산 값 세 자리(능력 구간표 208바이트, 능력 가중치 16바이트, 더할 값·최소·최대 12바이트)뿐이다.
 # 실행 파일은 건드리지 않는다. 파일 전체가 아니라 이 세 자리만 보고 판단하므로, 같은 dc 의 다른 자리를 바꾸는 패치(전장패치 코스트 제한 4단계, 무장패치 특기, 여성 발탁 등)와 함께 쓸 수 있다.
@@ -29,10 +30,12 @@ $SIZE=1810432
 $TBL=0x147F00   # 능력 4개 x 52바이트 (5점 구간 51칸)
 $W=0x146558     # 능력 가중치 dword 4개
 $OFS=0x1465C0   # 더할 값, 최소, 최대 (dword 3개)
-$NewW=40000; $NewOfs=-3000000; $NewMin=4; $NewMax=7   # 앞선 시험판(최소 1, 최대 10)도 알아본다
+$NewW=40000; $NewOfs=-7000000; $NewMin=3; $NewMax=7
+# 앞선 시험판 값(더할 값, 최소, 최대)도 알아본다
+$OldSets=@(@(-3000000,1,10),@(-3000000,4,7))
 function I32($b,$o){ [BitConverter]::ToInt32($b,$o) }
 function PutI32($b,$o,[int]$v){ $x=[BitConverter]::GetBytes($v); [Array]::Copy($x,0,$b,$o,4) }
-# on = 이 패치 값 / old = 앞선 시험판 값(최소 1, 최대 10) / orig = 원래 모양(구간표·가중치 0, 최소 1, 최대 12, 더할 값 = 1~12 의 고정값) / other = 다른 값
+# on = 이 패치 값 / old = 앞선 시험판 값 / orig = 원래 모양(구간표·가중치 0, 최소 1, 최대 12, 더할 값 = 1~12 의 고정값) / other = 다른 값
 function State($b){
   if($b.Length -ne $SIZE){ return 'size' }
   $z=$true; $one=$true
@@ -41,7 +44,7 @@ function State($b){
   for($a=0;$a -lt 4;$a++){ $v=I32 $b ($W+4*$a); if($v -ne 0){$wz=$false}; if($v -ne $NewW){$wn=$false} }
   $o=I32 $b $OFS; $mn=I32 $b ($OFS+4); $mx=I32 $b ($OFS+8)
   if($one -and $wn -and $o -eq $NewOfs -and $mn -eq $NewMin -and $mx -eq $NewMax){ return 'on' }
-  if($one -and $wn -and $o -eq $NewOfs -and $mn -eq 1 -and $mx -eq 10){ return 'old' }
+  foreach($q in $OldSets){ if($one -and $wn -and $o -eq $q[0] -and $mn -eq $q[1] -and $mx -eq $q[2]){ return 'old' } }
   if($z -and $wz -and $mn -eq 1 -and $mx -eq 12 -and $o -ge 1000000 -and $o -le 12000000 -and ($o % 1000000) -eq 0){ return 'orig' }
   return 'other'
 }
@@ -53,7 +56,7 @@ $list=@()
 foreach($f in $files){
   if($f.IsReadOnly){ Die ("rules\$($f.Name) 가 읽기 전용입니다. 파일 속성에서 읽기 전용을 끈 뒤 다시 실행해 주세요.") 8 }
   $b=[IO.File]::ReadAllBytes($f.FullName); $s=State $b
-  Write-Host ("rules\{0}: {1}" -f $f.Name, $(switch($s){'on'{'켜져 있음'} 'old'{'앞선 시험판 값 (1~10)'} 'orig'{'원래 값 (고정 '+((I32 $b $OFS)/1000000)+')'} 'size'{'크기가 다름'} default{'다른 값'}}))
+  Write-Host ("rules\{0}: {1}" -f $f.Name, $(switch($s){'on'{'켜져 있음'} 'old'{'앞선 시험판 값'} 'orig'{'원래 값 (고정 '+((I32 $b $OFS)/1000000)+')'} 'size'{'크기가 다름'} default{'다른 값'}}))
   if($s -eq 'size'){ Die ("rules\$($f.Name) 의 크기가 와룡패치 dc 와 다릅니다.") 3 }
   if($s -eq 'other'){ Die ("rules\$($f.Name) 의 발탁 코스트 자리가 이 패치가 아는 값과 다릅니다(다른 패치나 직접 고친 값).") 3 }
   $list+=,@{F=$f; B=$b; S=$s}
@@ -88,5 +91,5 @@ foreach($t in $todo){
   if(-not $ok){ Write-Host ("쓰기에 실패했습니다. $bf 를 rules\{0} 이름으로 복사하면 원래대로 돌아갑니다." -f $f.Name) -ForegroundColor Red; exit 10 }
   if($Mode -eq 'On'){ Write-Host ("켰습니다: rules\{0}" -f $f.Name) -ForegroundColor Green } else { Write-Host ("껐습니다: rules\{0} (고정 {1})" -f $f.Name,($orig/1000000)) -ForegroundColor Green }
 }
-if($Mode -eq 'On'){ Write-Host '발탁무장 코스트 = 능력 합 기준 (능력 합 199 이하 = 4, 200~224 = 5, 225~249 = 6, 250 이상 = 7). 켠 뒤 수행에서 돌아오는 발탁무장부터 적용됩니다.' -ForegroundColor Green }
+if($Mode -eq 'On'){ Write-Host '발탁무장 코스트 = 능력 합 기준 (능력 합 274 이하 = 3, 275~299 = 4, 300~324 = 5, 325~349 = 6, 350 이상 = 7). 켠 뒤 수행에서 돌아오는 발탁무장부터 적용됩니다.' -ForegroundColor Green }
 exit 0
