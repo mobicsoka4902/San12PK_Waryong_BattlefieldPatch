@@ -1,6 +1,6 @@
 ﻿# 삼국지12 PK 와룡패치(CostModZ) 전장 패치 공개판 v0.1.4 (발탁 랜덤 패치 v1.6.9 · 포로 보물 몰수 포함) — 적용 / 되돌리기
 #   게임 자료는 들어 있지 않습니다. 내 게임의 원본 파일을 읽어 바뀐 부분만 이 묶음의 data 폴더에서 가져와 조립합니다.
-#   적용.bat      : 게임 파일을 검사한 뒤 한꺼번에 적용 (원본은 이 폴더의 backup 에 보관). 발탁 랜덤 패치·보물 몰수 스크립트도 같이 넣음(CostModZ 전용)
+#   적용.bat      : 게임 파일을 검사한 뒤 한꺼번에 적용 (원본은 이 폴더의 backup 에 보관). 발탁 랜덤 패치·보물 몰수 스크립트·코스트 제한 4단계도 같이 넣음(CostModZ 전용)
 #   되돌리기.bat  : 전부 원래대로 (발탁 랜덤 패치·보물 몰수 스크립트 포함)
 #   대기만성 패치는 v0.1.4 부터 따로 묶음(대기만성 패치 폴더)입니다. 그것이 켜져 있으면 되돌리기 전에 그 폴더의 LateBloomer_Off.bat 을 먼저 실행해야 합니다.
 param([switch]$Restore, [string]$Game = '')
@@ -339,6 +339,17 @@ $patchesBt = @(
 # 포로 보물 몰수 스크립트 (SRX 님) — 매달 초, 포로가 가진 보물을 가둔 세력의 군주에게 넘김. CostModZ 의 규칙 엔진(SystemCLS.dll)이 읽음.
 $clsFile = '1. 와룡특기_포로보물몰수.cls'; $clsSha = '31E78A5DA0B1C7B04CE62DD02D08F6B015424603EA361E2576F38C1D7527D6BB'
 $clsHook = @(285714L, 'E88996D236')   # CostModZ 가 규칙 엔진을 부르는 자리(있어야 스크립트가 돎)
+# 코스트 제한 4단계 — 새 게임 설정의 «COST제한» 보기 4개를 단계 4개(25/50, 30/50, 35/70, 40/80)로 바꿈. CostModZ.exe 2곳 + rules\Scenario0.dc 2곳.
+#   exe 0x1B698E0: 설정 값(0~3)으로 dc 의 표(0x147E00, 한 줄 = 내 출진·내 전체·컴퓨터 출진·컴퓨터 전체)에서 네 값을 읽음
+#   exe 0x196CF1 : 같은 설정 칸을 원래 게임의 «모병량»이 아직 읽어서, 모병량은 늘 표준이 되게 함
+$patchesCs = @(
+  @(28743904L,'8BD0F6C201740D8B41180104248B411C01442404F6C202740E8B4120014424088B41240144240C','C1E0048D9000DE4A378B028904248B4204894424048B4208894424088B420C8944240C90909090'),
+  @(1666289L,'75','EB')
+)
+$patchesDc = @(
+  @(1342976L,('00' * 64),'190000003200000019000000320000001E000000320000001E000000320000002300000046000000230000004600000028000000500000002800000050000000'),
+  @(1343168L,'8AEE967B434F535400000000000000008EA990A897CDE4DD2092C789C600000091BC90A897CDE4DD2092C789C60000002096CD8A952092C789C6000000000000','434F53542032352F3530000000000000434F53542033302F3530000000000000434F53542033352F3730000000000000434F53542034302F3830000000000000')
+)
 $exe = Join-Path $game $exeName; $jpExe = Join-Path $game $jpName
 $hasCm = Test-Path -LiteralPath $exe; $hasJp = Test-Path -LiteralPath $jpExe
 $arcName = 'resfiles_newmap.bin'; $arcSha = '0F8FF8B6C2017A1A361510D567BD3DC53505B1CB13C8F99C0FE0214576970A82'
@@ -386,6 +397,22 @@ function ClsState() {
   $cp = [System.IO.Path]::Combine($game, 'rules', 'CLS', 'Scenario0', $clsFile)
   if (-not (Test-Path -LiteralPath $cp)) { return 'absent' }
   if ((HashOf ([System.IO.File]::ReadAllBytes($cp))) -eq $clsSha) { return 'ours' } else { return 'other' }
+}
+function CsState() {
+  # 코스트 제한 4단계 상태: nodc(rules\Scenario0.dc 없음) / orig / new / part(섞임 = 쓰다 만 상태) / other(다른 내용 = 손대지 않음)
+  $dcp = [System.IO.Path]::Combine($game, 'rules', 'Scenario0.dc')
+  if (-not (Test-Path -LiteralPath $dcp)) { return 'nodc' }
+  if ((Get-Item -LiteralPath $dcp).Length -lt 1343232) { return 'other' }
+  $o = 0; $n = 0
+  foreach ($pt in $patchesCs) {
+    $cur = Hex (ReadAt $exe $pt[0] ($pt[1].Length/2))
+    if ($cur -eq $pt[1]) { $o++ } elseif ($cur -eq $pt[2]) { $n++ } else { return 'other' }
+  }
+  foreach ($pt in $patchesDc) {
+    $cur = Hex (ReadAt $dcp $pt[0] ($pt[1].Length/2))
+    if ($cur -eq $pt[1]) { $o++ } elseif ($cur -eq $pt[2]) { $n++ } else { return 'other' }
+  }
+  if ($n -eq 0) { return 'orig' } elseif ($o -eq 0) { return 'new' } else { return 'part' }
 }
 function TocOf($path, [int]$idx) {
   $b = ReadAt $path 0 16
@@ -754,7 +781,7 @@ foreach ($it in $items) {
   $plan += ,@{ it=$it; path=$p; toc=$t; state=$st; built=$built }
   Write-Host ("확인 [{0}] {1,-24} 현재: {2}" -f $it.grp, $it.name, $(if ($st -eq 'orig') {'원본'} elseif ($st -eq 'prev') {'이전 판 적용됨'} else {'적용됨'}))
 }
-$btState = 'none'; $clsState = 'none'
+$btState = 'none'; $clsState = 'none'; $csState = 'none'
 if ($hasCm) {
   if ((Hex (ReadAt $exe 1611360L 5)) -eq 'E99B50FD36') { throw $oldVer }
   $eo = 0; $en = 0
@@ -765,12 +792,15 @@ if ($hasCm) {
   Write-Host "확인 $exeName $($patches.Count)곳  원본 $eo / 적용됨 $en"
   if ((HashOf ([System.IO.File]::ReadAllBytes((Join-Path $data $btFile)))) -ne $btSha) { throw "data\$btFile 파일이 손상됐습니다." }
   if ((HashOf ([System.IO.File]::ReadAllBytes((Join-Path $data $clsFile)))) -ne $clsSha) { throw "data\$clsFile 파일이 손상됐습니다." }
-  $btState = BtState; $clsState = ClsState
+  $btState = BtState; $clsState = ClsState; $csState = CsState
   Write-Host ("확인 $exeName 발탁 랜덤 패치 현재: {0}" -f $(switch ($btState) { 'orig' {'원본'} 'new' {'적용됨'} 'part' {'일부만 적용됨'} default {'다른 설정 또는 다른 판'} }))
   if ($btState -eq 'other') { Write-Host '건너뜀 발탁 랜덤 패치: 발탁랜덤패치 프로그램으로 다른 설정이나 다른 판이 적용돼 있어 그 자리는 손대지 않습니다. (바꾸려면 그 프로그램의 [되돌리기]를 먼저 누른 뒤 다시 실행해 주세요.)' -ForegroundColor Yellow }
   Write-Host ("확인 보물 몰수 스크립트 현재: {0}" -f $(switch ($clsState) { 'absent' {'없음'} 'ours' {'들어 있음'} 'other' {'같은 이름의 다른 파일이 있음'} default {'규칙 엔진 없음'} }))
   if ($clsState -eq 'noengine') { Write-Host '건너뜀 보물 몰수 스크립트: 이 실행 파일에 규칙 엔진 연결이 없거나 게임 폴더에 SystemCLS.dll 이 없어 넣어도 동작하지 않습니다.' -ForegroundColor Yellow }
   if ($clsState -eq 'other') { Write-Host "건너뜀 보물 몰수 스크립트: rules\CLS\Scenario0 에 같은 이름의 다른 파일이 있어 손대지 않습니다." -ForegroundColor Yellow }
+  Write-Host ("확인 코스트 제한 4단계 현재: {0}" -f $(switch ($csState) { 'orig' {'원본'} 'new' {'적용됨'} 'part' {'일부만 적용됨'} 'nodc' {'rules\Scenario0.dc 없음'} default {'다른 내용'} }))
+  if ($csState -eq 'nodc') { Write-Host '건너뜀 코스트 제한 4단계: 게임 폴더에 rules\Scenario0.dc 가 없어 넣지 않습니다.' -ForegroundColor Yellow }
+  if ($csState -eq 'other') { Write-Host '건너뜀 코스트 제한 4단계: 실행 파일이나 rules\Scenario0.dc 의 그 자리 내용이 이 패치가 아는 것과 달라 손대지 않습니다.' -ForegroundColor Yellow }
 }
 # 일본판: 파일 전체 해시로 판정. 이 판이 아니면 이 파일만 건너뜀 (CostModZ 쪽은 계속 진행)
 $jpState = 'none'; $jpBytes = $null
@@ -867,6 +897,16 @@ if (-not $Restore) {
       if ((ClsState) -ne 'ours') { throw '보물 몰수 스크립트 쓰기 확인 실패' }
       Write-Host "적용 보물 몰수 스크립트 (rules\CLS\Scenario0\$clsFile)"
     } elseif ($clsState -eq 'ours') { Write-Host '건너뜀 보물 몰수 스크립트 (이미 들어 있음)' }
+    if ($csState -eq 'orig' -or $csState -eq 'part') {
+      $dcp = [System.IO.Path]::Combine($game, 'rules', 'Scenario0.dc')
+      $db = Join-Path $bak 'Scenario0.dc.before'; if (-not (Test-Path -LiteralPath $db)) { Copy-Item -LiteralPath $dcp $db }
+      Set-ItemProperty -LiteralPath $dcp -Name IsReadOnly -Value $false
+      # 표(dc)를 먼저 쓰고 그 표를 읽는 코드(exe)를 나중에 쓴다. 중간에 멈춰도 게임은 원래대로 돈다.
+      foreach ($pt in $patchesDc) { WriteAt $dcp $pt[0] (FromHex $pt[2]) }
+      foreach ($pt in $patchesCs) { WriteAt $exe $pt[0] (FromHex $pt[2]) }
+      if ((CsState) -ne 'new') { throw '코스트 제한 4단계 쓰기 확인 실패' }
+      Write-Host "적용 코스트 제한 4단계 ($exeName 2곳 + rules\Scenario0.dc 2곳)"
+    } elseif ($csState -eq 'new') { Write-Host '건너뜀 코스트 제한 4단계 (이미 적용됨)' }
   }
   if ($jpState -eq 'orig' -or $jpState -eq 'old') {
     $jbk = Join-Path $bak ($jpName + '.before'); if ($jpState -eq 'orig' -and -not (Test-Path -LiteralPath $jbk)) { Copy-Item -LiteralPath $jpExe $jbk }
@@ -875,7 +915,7 @@ if (-not $Restore) {
     if ((HashOf ([System.IO.File]::ReadAllBytes($jpExe))) -ne $jpNewSha) { throw "$jpName 쓰기 확인 실패" }
     Write-Host "적용 $jpName $($patchesJp.Count - 3)곳 (끝에 구역 덧붙임)"
   } elseif ($jpState -eq 'new') { Write-Host "건너뜀 $jpName (이미 적용됨)" }
-  if ($jpState -ne 'none' -and $jpState -ne 'skip') { Write-Host "참고: 발탁 랜덤 패치와 보물 몰수는 $exeName 에만 들어갑니다($jpName 에는 없음)." }
+  if ($jpState -ne 'none' -and $jpState -ne 'skip') { Write-Host "참고: 발탁 랜덤 패치, 보물 몰수, 코스트 제한 4단계는 $exeName 에만 들어갑니다($jpName 에는 없음)." }
   Write-Host ''; Write-Host '적용 완료.' -ForegroundColor Green
 } else {
   # 되돌리기 전 검사 — 백업이 하나라도 없거나 틀리면 아무것도 쓰지 않고 멈춤 (반만 되돌아가는 것을 막음)
@@ -917,6 +957,15 @@ if (-not $Restore) {
       $cp = [System.IO.Path]::Combine($game, 'rules', 'CLS', 'Scenario0', $clsFile)
       Set-ItemProperty -LiteralPath $cp -Name IsReadOnly -Value $false; Remove-Item -LiteralPath $cp -Force
       Write-Host '삭제 보물 몰수 스크립트'
+    }
+    if ($csState -eq 'new' -or $csState -eq 'part') {
+      $dcp = [System.IO.Path]::Combine($game, 'rules', 'Scenario0.dc')
+      Set-ItemProperty -LiteralPath $dcp -Name IsReadOnly -Value $false
+      # 되돌릴 때는 코드(exe)를 먼저, 표(dc)를 나중에
+      foreach ($pt in $patchesCs) { WriteAt $exe $pt[0] (FromHex $pt[1]) }
+      foreach ($pt in $patchesDc) { WriteAt $dcp $pt[0] (FromHex $pt[1]) }
+      if ((CsState) -ne 'orig') { throw '코스트 제한 4단계 되돌리기 확인 실패' }
+      Write-Host "되돌림 코스트 제한 4단계"
     }
   }
   if ($jpState -eq 'new' -or $jpState -eq 'old') {
