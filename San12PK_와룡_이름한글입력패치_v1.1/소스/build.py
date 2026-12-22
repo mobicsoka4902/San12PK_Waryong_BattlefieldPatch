@@ -1,8 +1,7 @@
-# Hangul typing for the name boxes (CIMEInput 0x732bc0). Makes data/hangul_cave.bin.
-import pickle,struct,os
+# Hangul typing for the name boxes (CIMEInput 0x732bc0). Makes data/*.bin.
+import pickle,struct,os,hashlib
 from keystone import Ks,KS_ARCH_X86,KS_MODE_32
 here=os.path.dirname(os.path.abspath(__file__)); out=os.path.join(here,'..','data')
-CODE,TABLE,HOOK=0x37558400,0x37558500,0x732be0
 N=pickle.load(open(os.path.join(here,'ks_table.pkl'),'rb'))   # Hangul -> game code (SJIS slot that shows it)
 t=b''
 for a in range(0xb0,0xc9):
@@ -14,7 +13,7 @@ for a in range(0xb0,0xc9):
         t+=struct.pack('>H',c)      # memory order = lead, trail
 assert len(t)==4700
 # eax = box, cx = waiting first byte ([eax+0x70]), dl = [ebp+8] = typed byte
-asm=f'''
+def asm(TABLE,D,ACP): return f'''
  test cx,cx
  jne second
  cmp dl,0xA1
@@ -23,7 +22,7 @@ asm=f'''
  ja first_old
  push eax
  push edx
- call dword ptr [0x1e05118]
+ call dword ptr [{ACP}]
  cmp eax,949
  pop edx
  pop eax
@@ -33,7 +32,7 @@ asm=f'''
  pop ebp
  ret 4
 first_old:
- jmp 0x732bfd
+ jmp {0x732bfd+D}
 second:
  cmp cl,0xA1
  jb second_old
@@ -57,7 +56,7 @@ second:
  movzx edx,word ptr [ecx*2+{TABLE}]
  test edx,edx
  je drop
- jmp 0x732bef
+ jmp {0x732bef+D}
 space:
  test edx,edx
  jne drop
@@ -65,15 +64,21 @@ space:
 wide:
  add edx,0x21
  mov byte ptr [ebp+8],dl
- jmp 0x732c41
+ jmp {0x732c41+D}
 drop:
  pop ebp
  ret 4
 second_old:
- jmp 0x732be5
+ jmp {0x732be5+D}
 '''
-ks=Ks(KS_ARCH_X86,KS_MODE_32); code=bytes(ks.asm(asm,CODE)[0]); assert len(code)<=0x100,len(code)
-hook=bytes(ks.asm(f'jmp {CODE}',HOOK)[0]); assert len(hook)==5
-os.makedirs(out,exist_ok=True)
-open(os.path.join(out,'hangul_cave.bin'),'wb').write(code.ljust(0x100,b'\0')+t)
-print('code',len(code),'hook',hook.hex(),'cave size',0x100+len(t))
+# file, code address, code shift, GetACP import. The San12PK.exe files are a new section at the end of the exe:
+#   jp_a = untouched San12PK.exe, jp_b = San12PK.exe that already has the battlefield patch section (.s12bf)
+TARGETS=(('hangul_cave.bin',0x37558400,0,0x1e05118),('hangul_jp_a.bin',0x37160000,0x310,0x1e06118),('hangul_jp_b.bin',0x3716a000,0x310,0x1e06118))
+ks=Ks(KS_ARCH_X86,KS_MODE_32); os.makedirs(out,exist_ok=True)
+for name,CODE,D,ACP in TARGETS:
+    code=bytes(ks.asm(asm(CODE+0x100,D,ACP),CODE)[0]); assert len(code)<=0x100,len(code)
+    hook=bytes(ks.asm(f'jmp {CODE}',0x732be0+D)[0]); assert len(hook)==5
+    b=code.ljust(0x100,b'\0')+t
+    if D: b=b.ljust(0x1400,b'\0')      # section size in the file
+    open(os.path.join(out,name),'wb').write(b)
+    print(name,len(b),'hook',hook.hex(),hashlib.sha256(b).hexdigest().upper())
