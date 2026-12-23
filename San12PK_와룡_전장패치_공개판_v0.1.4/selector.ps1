@@ -75,49 +75,64 @@ function FindGame() {
 }
 
 # ---- 상태 ----
-$S = @{ game=''; cur=@{}; lock=@{}; base='unknown'; jpOnly=$false; ready=$false; busy=$false; filling=$false; proc=$null; kind=''; out=''; count=0 }
+$S = @{ game=''; cur=@{}; on=@{}; lock=@{}; base='unknown'; jpOnly=$false; ready=$false; busy=$false; proc=$null; kind=''; out=''; count=0 }
 
 # ---- 창 ----
 [System.Windows.Forms.Application]::EnableVisualStyles()
+# 화면 배율(125%, 150% 등)에서 글자가 흐려지지 않게 한다. 아래 자리·크기는 100% 기준으로 적고 $dpiK 를 곱해 쓴다.
+try { Add-Type -Namespace WrSel -Name Dpi -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'; [void][WrSel.Dpi]::SetProcessDPIAware() } catch {}
+$dpiK = 1.0; try { $gr0 = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero); $dpiK = $gr0.DpiX / 96.0; $gr0.Dispose() } catch {}
+function Px([double]$v) { [int][Math]::Round($v * $dpiK) }
 $cInk = [System.Drawing.Color]::FromArgb(27, 27, 27); $cGrey = [System.Drawing.Color]::FromArgb(95, 95, 95)
 $cIn = [System.Drawing.Color]::FromArgb(31, 107, 52); $cNew = [System.Drawing.Color]::FromArgb(0, 80, 181); $cDel = [System.Drawing.Color]::FromArgb(176, 28, 28)
 $font = New-Object System.Drawing.Font('Malgun Gothic', 9.5); $fontB = New-Object System.Drawing.Font('Malgun Gothic', 9.5, [System.Drawing.FontStyle]::Bold)
 $form = New-Object System.Windows.Forms.Form
 $form.Text = $title; $form.Font = $font; $form.StartPosition = 'CenterScreen'; $form.AutoScaleMode = 'None'
 $area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-$form.ClientSize = New-Object System.Drawing.Size(1040, ([Math]::Min(800, $area.Height - 60)))
-$form.MinimumSize = New-Object System.Drawing.Size(960, 560)
-$W = $form.ClientSize.Width; $H = $form.ClientSize.Height
-function Put($ctl, $x, $y, $w, $h, $anchor) { $ctl.SetBounds($x, $y, $w, $h); $ctl.Anchor = $anchor; $form.Controls.Add($ctl) }
+$W = [Math]::Min(1040, [int]($area.Width / $dpiK) - 20); $H = [Math]::Min(800, [int]($area.Height / $dpiK) - 60)
+$form.ClientSize = New-Object System.Drawing.Size((Px $W), (Px $H))
+$form.MinimumSize = New-Object System.Drawing.Size((Px 900), (Px 520))
+function Put($ctl, $x, $y, $w, $h, $anchor) { $ctl.SetBounds((Px $x), (Px $y), (Px $w), (Px $h)); $ctl.Anchor = $anchor; $form.Controls.Add($ctl) }
 
 $lbGame = New-Object System.Windows.Forms.Label; $lbGame.Text = '게임 폴더'; $lbGame.TextAlign = 'MiddleLeft'; Put $lbGame 16 14 70 28 'Top,Left'
 $tbGame = New-Object System.Windows.Forms.TextBox; $tbGame.ReadOnly = $true; $tbGame.BackColor = [System.Drawing.Color]::White; Put $tbGame 88 16 ($W - 88 - 160) 26 'Top,Left,Right'
 $btGame = New-Object System.Windows.Forms.Button; $btGame.Text = '다른 폴더 고르기'; Put $btGame ($W - 148) 13 132 30 'Top,Right'
 
-$lv = New-Object System.Windows.Forms.ListView
-$lv.View = 'Details'; $lv.CheckBoxes = $true; $lv.FullRowSelect = $true; $lv.MultiSelect = $false; $lv.HideSelection = $false; $lv.HeaderStyle = 'None'; $lv.ShowGroups = $true
-[void]$lv.Columns.Add('이름', 200); [void]$lv.Columns.Add('설명', 212); [void]$lv.Columns.Add('상태', 100, 'Right')
-$il = New-Object System.Windows.Forms.ImageList; $il.ImageSize = New-Object System.Drawing.Size(1, 21); $lv.SmallImageList = $il   # 줄 높이
-Put $lv 16 54 540 ($H - 54 - 66) 'Top,Bottom,Left'
-$grp = @{}
-foreach ($g in $groups) { $x = New-Object System.Windows.Forms.ListViewGroup($g[1]); $grp[$g[0]] = $x; [void]$lv.Groups.Add($x) }
-$items = @{}
-foreach ($o in $opts) {
-  $it = New-Object System.Windows.Forms.ListViewItem($o.n, $grp[$o.g]); $it.Name = $o.id; $it.UseItemStyleForSubItems = $false; $it.ForeColor = $cInk
-  $a = $it.SubItems.Add($o.a); $a.ForeColor = [System.Drawing.Color]::FromArgb(68, 68, 68); [void]$it.SubItems.Add('')
-  [void]$lv.Items.Add($it); $items[$o.id] = $it
+# 목록은 표(DataGridView)로 그린다. 켬/끔은 $S.on 에 들고 있고 표는 보여 주기만 한다.
+$gv = New-Object System.Windows.Forms.DataGridView
+$gv.ReadOnly = $true; $gv.AllowUserToAddRows = $false; $gv.AllowUserToDeleteRows = $false; $gv.AllowUserToResizeRows = $false; $gv.AllowUserToResizeColumns = $false
+$gv.RowHeadersVisible = $false; $gv.ColumnHeadersVisible = $false; $gv.MultiSelect = $false; $gv.SelectionMode = 'FullRowSelect'; $gv.CellBorderStyle = 'None'; $gv.BorderStyle = 'FixedSingle'
+$gv.BackgroundColor = [System.Drawing.Color]::White; $gv.ScrollBars = 'Vertical'; $gv.StandardTab = $true; $gv.RowTemplate.Height = Px 26; $gv.ShowCellToolTips = $false
+$gv.DefaultCellStyle.SelectionBackColor = [System.Drawing.Color]::FromArgb(204, 232, 255); $gv.DefaultCellStyle.SelectionForeColor = $cInk; $gv.DefaultCellStyle.ForeColor = $cInk
+$cc = New-Object System.Windows.Forms.DataGridViewCheckBoxColumn; $cc.Width = Px 38; [void]$gv.Columns.Add($cc)
+foreach ($x in @(188, 100, 132)) { $c1 = New-Object System.Windows.Forms.DataGridViewTextBoxColumn; $c1.Width = Px $x; [void]$gv.Columns.Add($c1) }
+$gv.Columns[2].AutoSizeMode = 'Fill'; $gv.Columns[3].DefaultCellStyle.Alignment = 'MiddleRight'; $gv.Columns[3].DefaultCellStyle.Padding = New-Object System.Windows.Forms.Padding(0, 0, (Px 8), 0)
+$rowOf = @{}; $grpRow = @{}
+$cBlue = [System.Drawing.Color]::FromArgb(0, 51, 153)
+foreach ($g in $groups) {
+  $i = $gv.Rows.Add(); $r = $gv.Rows[$i]; $grpRow[$g[0]] = $r
+  $r.Cells[0] = New-Object System.Windows.Forms.DataGridViewTextBoxCell
+  $r.DefaultCellStyle.BackColor = [System.Drawing.Color]::FromArgb(243, 246, 251); $r.DefaultCellStyle.SelectionBackColor = $r.DefaultCellStyle.BackColor
+  $r.Cells[1].Style.Font = $fontB; $r.Cells[1].Style.ForeColor = $cBlue; $r.Cells[1].Style.SelectionForeColor = $cBlue; $r.Cells[1].Value = $g[1]
+  $r.Cells[3].Style.ForeColor = $cGrey; $r.Cells[3].Style.SelectionForeColor = $cGrey
+  foreach ($o in $opts) {
+    if ($o.g -ne $g[0]) { continue }
+    $i = $gv.Rows.Add(); $r = $gv.Rows[$i]; $r.Tag = $o.id; $rowOf[$o.id] = $r; $S.on[$o.id] = $false
+    $r.Cells[0].Value = $false; $r.Cells[1].Value = $o.n; $r.Cells[2].Value = $o.a; $r.Cells[2].Style.ForeColor = [System.Drawing.Color]::FromArgb(68, 68, 68)
+  }
 }
+Put $gv 16 54 540 ($H - 54 - 66) 'Top,Bottom,Left'
 
 $pn = New-Object System.Windows.Forms.Panel; $pn.BackColor = [System.Drawing.Color]::FromArgb(250, 250, 250); $pn.BorderStyle = 'FixedSingle'
 Put $pn 568 54 ($W - 568 - 16) ($H - 54 - 66) 'Top,Bottom,Left,Right'
 $pw = $pn.ClientSize.Width; $ph = $pn.ClientSize.Height
-$pic = New-Object System.Windows.Forms.PictureBox; $pic.SizeMode = 'Zoom'; $pic.SetBounds(12, 12, $pw - 24, [int](($pw - 24) * 0.7225)); $pic.Anchor = 'Top,Left,Right'; $pn.Controls.Add($pic)
+$pic = New-Object System.Windows.Forms.PictureBox; $pic.SizeMode = 'Zoom'; $pic.SetBounds((Px 12), (Px 12), ($pw - (Px 24)), [int](($pw - (Px 24)) * 0.7225)); $pic.Anchor = 'Top,Left,Right'; $pn.Controls.Add($pic)
 $lbName = New-Object System.Windows.Forms.Label; $lbName.Font = New-Object System.Drawing.Font('Malgun Gothic', 13, [System.Drawing.FontStyle]::Bold); $lbName.Anchor = 'Top,Left,Right'; $pn.Controls.Add($lbName)
 $tbText = New-Object System.Windows.Forms.TextBox; $tbText.Multiline = $true; $tbText.ReadOnly = $true; $tbText.BorderStyle = 'None'; $tbText.BackColor = $pn.BackColor; $tbText.TabStop = $false; $tbText.ScrollBars = 'None'
 $tbText.Anchor = 'Top,Bottom,Left,Right'; $pn.Controls.Add($tbText)
 $lbBase = New-Object System.Windows.Forms.Label; $lbBase.ForeColor = $cGrey; $lbBase.Font = New-Object System.Drawing.Font('Malgun Gothic', 8.5)
 $lbBase.Text = "항상 들어가는 것: 진양 서쪽 관문, 출진 미리보기 튕김 수정, 전투 AI 수정`r`n일본판 San12PK.exe에는 고르기가 적용되지 않습니다. 대전맵 5곳만 들어갑니다."
-$lbBase.SetBounds(12, $ph - 62, $pw - 24, 54); $lbBase.Anchor = 'Bottom,Left,Right'; $pn.Controls.Add($lbBase)
+$lbBase.SetBounds((Px 12), ($ph - (Px 62)), ($pw - (Px 24)), (Px 54)); $lbBase.Anchor = 'Bottom,Left,Right'; $pn.Controls.Add($lbBase)
 
 $btDef = New-Object System.Windows.Forms.Button; $btDef.Text = '추천대로 고르기'; Put $btDef 16 ($H - 52) 128 36 'Bottom,Left'
 $btOff = New-Object System.Windows.Forms.Button; $btOff.Text = '전부 되돌리기'; Put $btOff 152 ($H - 52) 118 36 'Bottom,Left'
@@ -131,10 +146,10 @@ function ShowDetail([string]$id) {
   $f = [System.IO.Path]::Combine($here, 'images', "$id.jpg"); $old = $pic.Image; $pic.Image = $null; if ($old) { $old.Dispose() }
   if ([System.IO.File]::Exists($f)) { $ms = New-Object System.IO.MemoryStream(,[System.IO.File]::ReadAllBytes($f)); $pic.Image = [System.Drawing.Image]::FromStream($ms) }
   $pic.Visible = ($null -ne $pic.Image)
-  $y = $(if ($pic.Visible) { $pic.Bottom + 10 } else { 14 })
-  $lbName.SetBounds(9, $y, $pn.ClientSize.Width - 20, 30); $lbName.Text = $o.n
+  $y = $(if ($pic.Image) { $pic.Bottom + (Px 10) } else { Px 14 })
+  $lbName.SetBounds((Px 9), $y, ($pn.ClientSize.Width - (Px 20)), (Px 30)); $lbName.Text = $o.n
   $t = $o.t; if ($S.lock[$id]) { $t = "지금은 바꿀 수 없습니다: $($S.lock[$id])`r`n`r`n$t" }
-  $tbText.SetBounds(12, ($y + 36), ($pn.ClientSize.Width - 24), [Math]::Max(40, $lbBase.Top - $y - 42)); $tbText.Text = $t
+  $tbText.SetBounds((Px 12), ($y + (Px 36)), ($pn.ClientSize.Width - (Px 24)), [Math]::Max((Px 40), $lbBase.Top - $y - (Px 42))); $tbText.Text = $t
   # 설명이 칸보다 길 때만 굴림 막대
   $need = [System.Windows.Forms.TextRenderer]::MeasureText($t, $tbText.Font, (New-Object System.Drawing.Size(($tbText.Width - 8), 0)), 'WordBreak,TextBoxControl').Height
   $tbText.ScrollBars = $(if ($need -gt $tbText.Height) { 'Vertical' } else { 'None' })
@@ -144,38 +159,39 @@ function Changes() {
   $r = @()
   foreach ($o in $opts) {
     if ($S.lock[$o.id]) { continue }
-    $on = $items[$o.id].Checked; $c = $S.cur[$o.id]
+    $on = $S.on[$o.id]; $c = $S.cur[$o.id]
     if ($on -and $c -ne 'on') { $r += ,@($o.n, '넣기') } elseif ((-not $on) -and ($c -eq 'on' -or $c -eq 'part')) { $r += ,@($o.n, '빼기') }
   }
   return ,$r
 }
 function Refresh-View() {
   foreach ($o in $opts) {
-    $it = $items[$o.id]; $c = $S.cur[$o.id]; $si = $it.SubItems[2]; $si.Font = $font
-    if (-not $S.ready) { $si.Text = '' }
-    elseif ($S.jpOnly) { $si.Text = '해당 없음'; $si.ForeColor = $cGrey }
-    elseif ($S.lock[$o.id]) { $si.Text = '바꿀 수 없음'; $si.ForeColor = $cGrey }
-    elseif ($it.Checked -and $c -eq 'on') { $si.Text = '들어 있음'; $si.ForeColor = $cIn }
-    elseif ($it.Checked) { $si.Text = '넣을 예정'; $si.ForeColor = $cNew; $si.Font = $fontB }
-    elseif ($c -eq 'on' -or $c -eq 'part') { $si.Text = '뺄 예정'; $si.ForeColor = $cDel; $si.Font = $fontB }
-    else { $si.Text = '꺼짐'; $si.ForeColor = $cGrey }
+    $row = $rowOf[$o.id]; $on = $S.on[$o.id]; $c = $S.cur[$o.id]; $row.Cells[0].Value = $on; $f = $font
+    if (-not $S.ready) { $tx = ''; $co = $cGrey }
+    elseif ($S.jpOnly) { $tx = '해당 없음'; $co = $cGrey }
+    elseif ($S.lock[$o.id]) { $tx = '바꿀 수 없음'; $co = $cGrey }
+    elseif ($on -and $c -eq 'on') { $tx = '들어 있음'; $co = $cIn }
+    elseif ($on) { $tx = '넣을 예정'; $co = $cNew; $f = $fontB }
+    elseif ($c -eq 'on' -or $c -eq 'part') { $tx = '뺄 예정'; $co = $cDel; $f = $fontB }
+    else { $tx = '꺼짐'; $co = $cGrey }
+    $cl = $row.Cells[3]; $cl.Value = $tx; $cl.Style.ForeColor = $co; $cl.Style.SelectionForeColor = $co; $cl.Style.Font = $f
   }
   foreach ($g in $groups) {
-    $all = @($opts | Where-Object { $_.g -eq $g[0] }); $n = @($all | Where-Object { $items[$_.id].Checked }).Count
-    $grp[$g[0]].Header = "$($g[1])   $($all.Count)개 중 ${n}개 고름"
+    $all = @($opts | Where-Object { $_.g -eq $g[0] }); $n = @($all | Where-Object { $S.on[$_.id] }).Count
+    $grpRow[$g[0]].Cells[3].Value = "$($all.Count)개 중 ${n}개 고름"
   }
   $ok = $S.ready -and -not $S.busy; $ch = Changes
   $need = ($ch.Count -gt 0) -or ($S.base -ne 'on')
   $retry = (-not $S.ready) -and (-not $S.busy) -and [bool]$S.game   # 상태를 못 읽었으면(게임이 켜져 있는 등) 다시 확인하는 단추로 씀
   $btGo.Text = $(if ($retry) { '다시 확인' } else { '적용하기' })
   $btGo.Enabled = ($ok -and $need) -or $retry; $btGo.BackColor = $(if ($btGo.Enabled) { [System.Drawing.Color]::FromArgb(0, 103, 192) } else { [System.Drawing.Color]::FromArgb(204, 204, 204) }); $btGo.ForeColor = [System.Drawing.Color]::White
-  $btOff.Enabled = $ok -and ($S.base -ne 'off'); $btDef.Enabled = $ok -and -not $S.jpOnly; $btGame.Enabled = -not $S.busy; $lv.Enabled = $ok -and -not $S.jpOnly
+  $btOff.Enabled = $ok -and ($S.base -ne 'off'); $btDef.Enabled = $ok -and -not $S.jpOnly; $btGame.Enabled = -not $S.busy
   $pb.Visible = $S.busy
   if ($S.busy) { return }
   $lbSum.ForeColor = $cInk
   if (-not $S.ready) { return }
   if ($S.jpOnly) { $lbSum.Text = $(if ($need) { '일본판만 있습니다. 적용하면 대전맵 5곳과 항상 들어가는 것이 들어갑니다.' } else { '일본판에 모두 들어 있습니다.' }) }
-  elseif ($S.base -eq 'off') { $lbSum.Text = "처음 적용합니다. 고른 것 $(@($opts | Where-Object { $items[$_.id].Checked }).Count)개를 넣습니다." }
+  elseif ($S.base -eq 'off') { $lbSum.Text = "처음 적용합니다. 고른 것 $(@($opts | Where-Object { $S.on[$_.id] }).Count)개를 넣습니다." }
   elseif ($ch.Count -gt 0) {
     $w = @($ch | ForEach-Object { "$($_[0]) $($_[1])" })
     $lbSum.Text = "바뀌는 것 $($ch.Count)개: " + $(if ($w.Count -gt 4) { ($w[0..3] -join ', ') + ' 등' } else { $w -join ', ' })
@@ -184,9 +200,12 @@ function Refresh-View() {
   else { $lbSum.Text = '바뀌는 것이 없습니다.' }
 }
 function SetChecks([scriptblock]$rule) {
-  $S.filling = $true
-  try { foreach ($o in $opts) { if (-not $S.lock[$o.id]) { $items[$o.id].Checked = [bool](& $rule $o) } } } finally { $S.filling = $false }
+  foreach ($o in $opts) { if (-not $S.lock[$o.id]) { $S.on[$o.id] = [bool](& $rule $o) } }
   Refresh-View
+}
+function Toggle($id) {
+  if (-not $id -or -not $S.ready -or $S.busy -or $S.jpOnly -or $S.lock[$id]) { return }
+  $S.on[$id] = -not $S.on[$id]; Refresh-View
 }
 
 # ---- patch.ps1 부르기 (숨은 창에서 돌고, 결과는 파일로 받음) ----
@@ -239,13 +258,11 @@ function FinishJob() {
       $v = $p[2]; if ($v -like 'lock*') { $S.lock[$p[1]] = $l.Substring($l.IndexOf($v) + $v.Length + 1); $S.cur[$p[1]] = $(if ($v -eq 'lockon') { 'on' } else { 'off' }) } else { $S.cur[$p[1]] = $v }
     } elseif ($p[0] -eq 'BASE') { $S.base = $p[1] } elseif ($p[0] -eq 'JPONLY') { $S.jpOnly = $true }
   }
-  $S.filling = $true
-  try {
-    foreach ($o in $opts) {
-      $c = $S.cur[$o.id]
-      $items[$o.id].Checked = $(if ($S.jpOnly) { $false } elseif ($S.lock[$o.id]) { $c -eq 'on' } elseif ($S.base -eq 'off') { $o.def } else { $c -eq 'on' -or $c -eq 'part' })
-    }
-  } finally { $S.filling = $false }
+  if ($S.base -eq 'unknown' -or (-not $S.jpOnly -and $S.cur.Count -ne $opts.Count)) { throw '상태를 다 읽지 못했습니다.' }
+  foreach ($o in $opts) {
+    $c = $S.cur[$o.id]
+    $S.on[$o.id] = [bool]$(if ($S.jpOnly) { $false } elseif ($S.lock[$o.id]) { $c -eq 'on' } elseif ($S.base -eq 'off') { $o.def } else { $c -eq 'on' -or $c -eq 'part' })
+  }
   $S.ready = $true; $S.busy = $false; Refresh-View; ShowDetail $S.sel
   switch ($S.after) {
     'apply'   { $lbSum.ForeColor = $cIn; $lbSum.Text = '적용이 끝났습니다. 평소처럼 게임을 실행하세요.'; Say "적용이 끝났습니다.`n평소처럼 게임을 실행하세요.`n`n이 폴더의 backup 폴더는 되돌릴 때 필요하니 지우지 마세요." 'Information' }
@@ -259,10 +276,10 @@ $timer.Add_Tick({
   $done = $S.proc.HasExited
   if (-not $done) { $st = @((ReadOut) | Where-Object { $_ -like 'STEP *' }); if ($st.Count -gt 0) { $lbSum.Text = $st[-1].Substring(5) + '...' }; return }
   $timer.Stop(); $S.proc.Dispose(); $S.proc = $null
-  try { FinishJob } catch { $S.kind = 'status'; Fail "결과를 읽는 중 오류가 났습니다: $_" }
+  try { FinishJob } catch { $S.kind = 'status'; $S.ready = $false; Fail "결과를 읽는 중 오류가 났습니다: $_" }
 })
 function DoApply() {
-  $sel = @($opts | Where-Object { $items[$_.id].Checked -or $S.lock[$_.id] } | ForEach-Object { $_.id })
+  $sel = @($opts | Where-Object { $S.on[$_.id] -or $S.lock[$_.id] } | ForEach-Object { $_.id })
   $pick = $(if ($sel.Count -gt 0) { $sel -join ',' } else { 'none' })
   StartJob 'apply' "-Pick $pick"
 }
@@ -270,9 +287,10 @@ function DoRestore() {
   if (Ask "이 패치가 바꾼 것을 전부 되돌릴까요?`n`n맵과 기능이 모두 빠지고, 항상 들어가는 것도 함께 빠집니다.") { StartJob 'restore' '-Restore' }
 }
 
-$lv.Add_ItemCheck({ param($src, $e) if ($S.filling) { return }; if (-not $S.ready -or $S.jpOnly -or $S.lock[$lv.Items[$e.Index].Name]) { $e.NewValue = $e.CurrentValue } })
-$lv.Add_ItemChecked({ param($src, $e) if ($S.filling -or -not $S.shown) { return }; Refresh-View; $e.Item.Selected = $true })
-$lv.Add_SelectedIndexChanged({ if ($lv.SelectedItems.Count -gt 0) { ShowDetail $lv.SelectedItems[0].Name } })
+$gv.Add_CellClick({ param($src, $e) if ($e.RowIndex -ge 0 -and $e.ColumnIndex -eq 0) { Toggle $gv.Rows[$e.RowIndex].Tag } })
+$gv.Add_CellDoubleClick({ param($src, $e) if ($e.RowIndex -ge 0 -and $e.ColumnIndex -gt 0) { Toggle $gv.Rows[$e.RowIndex].Tag } })
+$gv.Add_KeyDown({ param($src, $e) if ($e.KeyCode -eq 'Space' -and $gv.CurrentRow) { $e.Handled = $true; Toggle $gv.CurrentRow.Tag } })
+$gv.Add_SelectionChanged({ if ($S.shown -and $gv.SelectedRows.Count -gt 0 -and $gv.SelectedRows[0].Tag) { ShowDetail $gv.SelectedRows[0].Tag } })
 $btDef.Add_Click({ SetChecks { param($o) $o.def } })
 $btGo.Add_Click({ if ($S.ready) { DoApply } else { LoadStatus '' } })
 $btOff.Add_Click({ DoRestore })
@@ -288,6 +306,6 @@ $btGame.Add_Click({
 })
 $form.Add_FormClosing({ param($src, $e) if ($S.busy -and $S.kind -ne 'status') { $e.Cancel = $true; Say '게임 파일을 바꾸는 중입니다. 끝날 때까지 기다려 주세요.' 'Information' } })
 $form.Add_Resize({ if ($S.shown -and $S.sel) { ShowDetail $S.sel } })
-$form.Add_Shown({ $S.shown = $true; $form.Activate(); if (-not $S.game) { $S.game = FindGame }; LoadStatus '' })
+$form.Add_Shown({ $S.shown = $true; $form.Activate(); $gv.CurrentCell = $rowOf['jt'].Cells[1]; if (-not $S.game) { $S.game = FindGame }; LoadStatus '' })
 $S.sel = 'jt'; Refresh-View; ShowDetail 'jt'
 if (-not $NoShow) { [System.Windows.Forms.Application]::Run($form) }
