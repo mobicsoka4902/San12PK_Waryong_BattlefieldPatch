@@ -1,0 +1,293 @@
+﻿# 와룡 전장패치 v0.1.4 — 골라서 적용하는 창 (Windows PowerShell 5.1, 적용.bat 이 엶)
+#   이 창은 고르기만 합니다. 게임 파일을 읽고 쓰는 일은 모두 patch.ps1 이 합니다(상태 읽기 -Status, 적용 -Pick, 되돌리기 -Restore).
+#   -NoShow : 창을 만들기만 하고 띄우지 않음(시험용)
+param([switch]$NoShow)
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+$here = $PSScriptRoot
+$title = '와룡 전장패치 v0.1.4 - 골라서 적용하기'
+$patchPs = Join-Path $here 'patch.ps1'
+$rememberFile = Join-Path $here 'game_folder.txt'   # 직접 고른 게임 폴더를 기억
+trap { [void][System.Windows.Forms.MessageBox]::Show("창을 여는 중 오류가 났습니다. 게임 파일은 바꾸지 않았습니다.`n`n$_", $title, 'OK', 'Error'); break }
+
+# ---- 고를 수 있는 것 (id 는 patch.ps1 의 이름과 같음) ----
+# g = 묶음, n = 이름, a = 짧은 설명, def = 추천, img = 그림, t = 자세한 설명
+function Obj([string]$w) { $c = [int][char]$w[$w.Length - 1] - 0xAC00; if ($c % 28) { '을' } else { '를' } }
+function M($id, $g, $n, $from, $city, $body, $def) {
+  $fromS = $from -replace '·', ', '
+  if ($id -eq 'gd') { $t = "어느 쪽에서 ${city}$(Obj $city) 공격하든 이 맵이 열립니다." }
+  else { $t = "${fromS}에서 ${city}$(Obj $city) 공격할 때 이 맵이 열립니다. 다른 방향에서 공격하면 원래 ${city} 맵 그대로입니다." }
+  $off = $(if ($id -eq 'gd') { "체크를 끄면 원래 ${city} 맵이 열립니다." } else { "체크를 끄면 ${fromS}에서 공격해도 원래 ${city} 맵이 열립니다." })
+  @{ id=$id; g=$g; n=$n; a="$from → $city"; def=$def; t="$t`r`n`r`n$body`r`n`r`n$off" }
+}
+$groups = @(@('h', '역사 전투 맵'), @('c', '대전맵'), @('f', '함께 든 기능'))
+$opts = @(
+  (M 'jt' 'h' '가정' '장안' '천수' "성이 없는 맵입니다.`r`n병법진 1개, 강화진 1개, 중립 진 2개" $true)
+  (M 'jq' 'h' '계교' '남피' '업' "성이 없는 맵입니다.`r`n병법진 1개, 중립 진 4개" $true)
+  (M 'gd' 'h' '관도' '모든 방향' '허창' "성문 3개`r`n병법진 1개, 중립 진 5개" $true)
+  (M 'kj' 'h' '광정' '낙양·허창' '진류' "성이 없는 맵입니다.`r`n병법진 1개, 중립 진 4개" $true)
+  (M 'bw' 'h' '박망' '허창' '완' "성이 없는 맵입니다.`r`n병법진 1개, 강화진 2개, 중립 진 1개" $true)
+  (M 'bm' 'h' '백마' '업' '복양' "성문 1개 (내구 800)`r`n병법진 1개, 중립 진 2개" $true)
+  (M 'sy' 'h' '상용' '양양' '상용' "성문 3개 (내구 800, 800, 800)`r`n병법진 1개, 강화진 5개" $true)
+  (M 'sj' 'h' '석정' '수춘' '여강' "성문 1개 (내구 1200)`r`n병법진 1개, 강화진 3개, 중립 진 1개" $true)
+  (M 'sz' 'h' '소요진' '여강' '수춘' "맵 모양은 원래 수춘 맵과 같고, 성문과 진의 내구만 다릅니다.`r`n성문 내구 1200과 200, 병법진 300, 강화진 100" $true)
+  (M 'yk' 'h' '역경' '남피' '계' "성문 3개 (내구 1200, 400, 200)`r`n병법진 1개, 강화진 2개, 중립 진 1개" $true)
+  (M 'ys' 'h' '유수구' '수춘' '건업' "성이 없는 맵입니다.`r`n병법진 1개, 강화진 2개" $true)
+  (M 'yl' 'h' '이릉' '영안' '강릉' "성문 1개 (내구 1200)`r`n병법진 1개, 강화진 5개`r`n강화진 5개는 처음부터 공격하는 쪽 것입니다." $true)
+  (M 'jp' 'h' '장판파' '신야' '양양' "성문 3개 (내구 1200, 1200, 200)`r`n병법진 1개, 강화진 2개, 중립 진 2개" $true)
+  (M 'py' 'c' '분지' '업' '평원' "성이 없는 맵입니다.`r`n병법진 1개, 강화진 2개, 중립 진 2개" $false)
+  (M 'sh' 'c' '도하' '강릉·강하·장사' '시상' "성문 2개 (내구 800, 200)`r`n병법진 1개, 강화진 2개, 중립 진 1개" $false)
+  (M 'gj' 'c' '숲·절벽' '운남' '강주' "성문 3개 (내구 1200, 600, 200)`r`n병법진 1개, 강화진 2개, 중립 진 1개" $false)
+  (M 'ml' 'c' '장성' '강릉' '무릉' "성문 3개 (내구 1100, 800, 800)`r`n병법진 1개, 강화진 2개, 중립 진 1개" $false)
+  (M 'gh' 'c' '팔진' '시상' '강하' "성문 3개 (내구 800, 800, 800)`r`n병법진 1개, 강화진 3개, 중립 진 1개" $false)
+  @{ id='bt'; g='f'; n='발탁무장 랜덤 특기·전법'; a='시골아조씨 님 v1.6.9, 쉬움'; def=$true
+     t="발탁한 무장에게 특기와 전법이 랜덤으로 붙습니다. 시골아조씨 님의 발탁랜덤패치 v1.6.9를 난이도 «쉬움»으로 넣은 것입니다.`r`n`r`n다른 난이도로 쓰고 싶으면 그 프로그램으로 먼저 적용해 두세요. 그러면 이 패치는 그 자리를 손대지 않습니다.`r`n`r`n대기만성 패치는 이 기능 위에서 돌아갑니다. 대기만성이 켜져 있으면 이 체크를 끌 수 없습니다." }
+  @{ id='cls'; g='f'; n='포로 보물 몰수'; a='SRX 님, 매달 초'; def=$true
+     t="포로로 잡힌 무장이 가진 보물을 매달 초에 가둔 세력의 군주에게 넘깁니다. SRX 님의 스크립트입니다.`r`n`r`n체크를 끄면 포로가 보물을 그대로 가지고 있습니다." }
+  @{ id='cs'; g='f'; n='COST 제한 4단계'; a='모병량은 표준으로 고정'; def=$true
+     t="새 게임을 시작할 때 게임 설정의 «COST제한»에서 25/50, 30/50, 35/70, 40/80 가운데 하나를 고를 수 있습니다.`r`n`r`n같은 설정 칸을 모병량이 함께 쓰기 때문에, 이 기능을 넣으면 모병량은 늘 표준입니다.`r`n`r`n체크를 끄면 원래 COST 설정으로 돌아갑니다. 이 기능을 켜고 시작한 세이브의 COST 설정은 다르게 읽힐 수 있습니다." }
+)
+$byId = @{}; foreach ($o in $opts) { $byId[$o.id] = $o }
+
+# ---- 게임 폴더 찾기 ----
+function HasGame([string]$d) {
+  if (-not $d) { return $false }
+  try { return ([System.IO.File]::Exists([System.IO.Path]::Combine($d, 'San12PK CostModZ.exe')) -or [System.IO.File]::Exists([System.IO.Path]::Combine($d, 'San12PK.exe'))) } catch { return $false }
+}
+function FindGame() {
+  $c = New-Object System.Collections.Generic.List[string]
+  try { if ([System.IO.File]::Exists($rememberFile)) { $c.Add([System.IO.File]::ReadAllText($rememberFile).Trim()) } } catch {}
+  $c.Add((Split-Path $here -Parent)); $c.Add($here)
+  $steam = @()
+  foreach ($r in @(@('HKCU:\Software\Valve\Steam', 'SteamPath'), @('HKLM:\SOFTWARE\WOW6432Node\Valve\Steam', 'InstallPath'))) {
+    try { $v = (Get-ItemProperty -Path $r[0] -ErrorAction Stop).($r[1]); if ($v) { $steam += ($v -replace '/', '\') } } catch {}
+  }
+  foreach ($s in $steam) {
+    $c.Add([System.IO.Path]::Combine($s, 'steamapps\common\San12WPK'))
+    try {
+      $vdf = [System.IO.File]::ReadAllText([System.IO.Path]::Combine($s, 'steamapps\libraryfolders.vdf'))
+      foreach ($m in [regex]::Matches($vdf, '"path"\s+"([^"]+)"')) { $c.Add([System.IO.Path]::Combine(($m.Groups[1].Value -replace '\\\\', '\'), 'steamapps\common\San12WPK')) }
+    } catch {}
+  }
+  $c.Add('C:\Program Files (x86)\Steam\steamapps\common\San12WPK'); $c.Add('D:\Program Files (x86)\Steam\steamapps\common\San12WPK')
+  foreach ($d in $c) { if (HasGame $d) { return $d } }
+  return ''
+}
+
+# ---- 상태 ----
+$S = @{ game=''; cur=@{}; lock=@{}; base='unknown'; jpOnly=$false; ready=$false; busy=$false; filling=$false; proc=$null; kind=''; out=''; count=0 }
+
+# ---- 창 ----
+[System.Windows.Forms.Application]::EnableVisualStyles()
+$cInk = [System.Drawing.Color]::FromArgb(27, 27, 27); $cGrey = [System.Drawing.Color]::FromArgb(95, 95, 95)
+$cIn = [System.Drawing.Color]::FromArgb(31, 107, 52); $cNew = [System.Drawing.Color]::FromArgb(0, 80, 181); $cDel = [System.Drawing.Color]::FromArgb(176, 28, 28)
+$font = New-Object System.Drawing.Font('Malgun Gothic', 9.5); $fontB = New-Object System.Drawing.Font('Malgun Gothic', 9.5, [System.Drawing.FontStyle]::Bold)
+$form = New-Object System.Windows.Forms.Form
+$form.Text = $title; $form.Font = $font; $form.StartPosition = 'CenterScreen'; $form.AutoScaleMode = 'None'
+$area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+$form.ClientSize = New-Object System.Drawing.Size(1040, ([Math]::Min(800, $area.Height - 60)))
+$form.MinimumSize = New-Object System.Drawing.Size(960, 560)
+$W = $form.ClientSize.Width; $H = $form.ClientSize.Height
+function Put($ctl, $x, $y, $w, $h, $anchor) { $ctl.SetBounds($x, $y, $w, $h); $ctl.Anchor = $anchor; $form.Controls.Add($ctl) }
+
+$lbGame = New-Object System.Windows.Forms.Label; $lbGame.Text = '게임 폴더'; $lbGame.TextAlign = 'MiddleLeft'; Put $lbGame 16 14 70 28 'Top,Left'
+$tbGame = New-Object System.Windows.Forms.TextBox; $tbGame.ReadOnly = $true; $tbGame.BackColor = [System.Drawing.Color]::White; Put $tbGame 88 16 ($W - 88 - 160) 26 'Top,Left,Right'
+$btGame = New-Object System.Windows.Forms.Button; $btGame.Text = '다른 폴더 고르기'; Put $btGame ($W - 148) 13 132 30 'Top,Right'
+
+$lv = New-Object System.Windows.Forms.ListView
+$lv.View = 'Details'; $lv.CheckBoxes = $true; $lv.FullRowSelect = $true; $lv.MultiSelect = $false; $lv.HideSelection = $false; $lv.HeaderStyle = 'None'; $lv.ShowGroups = $true
+[void]$lv.Columns.Add('이름', 200); [void]$lv.Columns.Add('설명', 212); [void]$lv.Columns.Add('상태', 100, 'Right')
+$il = New-Object System.Windows.Forms.ImageList; $il.ImageSize = New-Object System.Drawing.Size(1, 21); $lv.SmallImageList = $il   # 줄 높이
+Put $lv 16 54 540 ($H - 54 - 66) 'Top,Bottom,Left'
+$grp = @{}
+foreach ($g in $groups) { $x = New-Object System.Windows.Forms.ListViewGroup($g[1]); $grp[$g[0]] = $x; [void]$lv.Groups.Add($x) }
+$items = @{}
+foreach ($o in $opts) {
+  $it = New-Object System.Windows.Forms.ListViewItem($o.n, $grp[$o.g]); $it.Name = $o.id; $it.UseItemStyleForSubItems = $false; $it.ForeColor = $cInk
+  $a = $it.SubItems.Add($o.a); $a.ForeColor = [System.Drawing.Color]::FromArgb(68, 68, 68); [void]$it.SubItems.Add('')
+  [void]$lv.Items.Add($it); $items[$o.id] = $it
+}
+
+$pn = New-Object System.Windows.Forms.Panel; $pn.BackColor = [System.Drawing.Color]::FromArgb(250, 250, 250); $pn.BorderStyle = 'FixedSingle'
+Put $pn 568 54 ($W - 568 - 16) ($H - 54 - 66) 'Top,Bottom,Left,Right'
+$pw = $pn.ClientSize.Width; $ph = $pn.ClientSize.Height
+$pic = New-Object System.Windows.Forms.PictureBox; $pic.SizeMode = 'Zoom'; $pic.SetBounds(12, 12, $pw - 24, [int](($pw - 24) * 0.7225)); $pic.Anchor = 'Top,Left,Right'; $pn.Controls.Add($pic)
+$lbName = New-Object System.Windows.Forms.Label; $lbName.Font = New-Object System.Drawing.Font('Malgun Gothic', 13, [System.Drawing.FontStyle]::Bold); $lbName.Anchor = 'Top,Left,Right'; $pn.Controls.Add($lbName)
+$tbText = New-Object System.Windows.Forms.TextBox; $tbText.Multiline = $true; $tbText.ReadOnly = $true; $tbText.BorderStyle = 'None'; $tbText.BackColor = $pn.BackColor; $tbText.TabStop = $false; $tbText.ScrollBars = 'None'
+$tbText.Anchor = 'Top,Bottom,Left,Right'; $pn.Controls.Add($tbText)
+$lbBase = New-Object System.Windows.Forms.Label; $lbBase.ForeColor = $cGrey; $lbBase.Font = New-Object System.Drawing.Font('Malgun Gothic', 8.5)
+$lbBase.Text = "항상 들어가는 것: 진양 서쪽 관문, 출진 미리보기 튕김 수정, 전투 AI 수정`r`n일본판 San12PK.exe에는 고르기가 적용되지 않습니다. 대전맵 5곳만 들어갑니다."
+$lbBase.SetBounds(12, $ph - 62, $pw - 24, 54); $lbBase.Anchor = 'Bottom,Left,Right'; $pn.Controls.Add($lbBase)
+
+$btDef = New-Object System.Windows.Forms.Button; $btDef.Text = '추천대로 고르기'; Put $btDef 16 ($H - 52) 128 36 'Bottom,Left'
+$btOff = New-Object System.Windows.Forms.Button; $btOff.Text = '전부 되돌리기'; Put $btOff 152 ($H - 52) 118 36 'Bottom,Left'
+$pb = New-Object System.Windows.Forms.ProgressBar; $pb.Style = 'Marquee'; $pb.MarqueeAnimationSpeed = 30; $pb.Visible = $false; Put $pb 282 ($H - 40) 120 12 'Bottom,Left'
+$lbSum = New-Object System.Windows.Forms.Label; $lbSum.TextAlign = 'MiddleRight'; $lbSum.AutoEllipsis = $true; Put $lbSum 410 ($H - 56) ($W - 410 - 152) 44 'Bottom,Left,Right'
+$btGo = New-Object System.Windows.Forms.Button; $btGo.Text = '적용하기'; $btGo.Font = $fontB; $btGo.FlatStyle = 'Flat'; $btGo.FlatAppearance.BorderSize = 0; Put $btGo ($W - 140) ($H - 52) 124 36 'Bottom,Right'
+
+# ---- 보이기 ----
+function ShowDetail([string]$id) {
+  $o = $byId[$id]; $S.sel = $id
+  $f = [System.IO.Path]::Combine($here, 'images', "$id.jpg"); $old = $pic.Image; $pic.Image = $null; if ($old) { $old.Dispose() }
+  if ([System.IO.File]::Exists($f)) { $ms = New-Object System.IO.MemoryStream(,[System.IO.File]::ReadAllBytes($f)); $pic.Image = [System.Drawing.Image]::FromStream($ms) }
+  $pic.Visible = ($null -ne $pic.Image)
+  $y = $(if ($pic.Visible) { $pic.Bottom + 10 } else { 14 })
+  $lbName.SetBounds(9, $y, $pn.ClientSize.Width - 20, 30); $lbName.Text = $o.n
+  $t = $o.t; if ($S.lock[$id]) { $t = "지금은 바꿀 수 없습니다: $($S.lock[$id])`r`n`r`n$t" }
+  $tbText.SetBounds(12, ($y + 36), ($pn.ClientSize.Width - 24), [Math]::Max(40, $lbBase.Top - $y - 42)); $tbText.Text = $t
+  # 설명이 칸보다 길 때만 굴림 막대
+  $need = [System.Windows.Forms.TextRenderer]::MeasureText($t, $tbText.Font, (New-Object System.Drawing.Size(($tbText.Width - 8), 0)), 'WordBreak,TextBoxControl').Height
+  $tbText.ScrollBars = $(if ($need -gt $tbText.Height) { 'Vertical' } else { 'None' })
+}
+function Changes() {
+  # 지금 게임과 다른 것: @(이름, 넣기/빼기)
+  $r = @()
+  foreach ($o in $opts) {
+    if ($S.lock[$o.id]) { continue }
+    $on = $items[$o.id].Checked; $c = $S.cur[$o.id]
+    if ($on -and $c -ne 'on') { $r += ,@($o.n, '넣기') } elseif ((-not $on) -and ($c -eq 'on' -or $c -eq 'part')) { $r += ,@($o.n, '빼기') }
+  }
+  return ,$r
+}
+function Refresh-View() {
+  foreach ($o in $opts) {
+    $it = $items[$o.id]; $c = $S.cur[$o.id]; $si = $it.SubItems[2]; $si.Font = $font
+    if (-not $S.ready) { $si.Text = '' }
+    elseif ($S.jpOnly) { $si.Text = '해당 없음'; $si.ForeColor = $cGrey }
+    elseif ($S.lock[$o.id]) { $si.Text = '바꿀 수 없음'; $si.ForeColor = $cGrey }
+    elseif ($it.Checked -and $c -eq 'on') { $si.Text = '들어 있음'; $si.ForeColor = $cIn }
+    elseif ($it.Checked) { $si.Text = '넣을 예정'; $si.ForeColor = $cNew; $si.Font = $fontB }
+    elseif ($c -eq 'on' -or $c -eq 'part') { $si.Text = '뺄 예정'; $si.ForeColor = $cDel; $si.Font = $fontB }
+    else { $si.Text = '꺼짐'; $si.ForeColor = $cGrey }
+  }
+  foreach ($g in $groups) {
+    $all = @($opts | Where-Object { $_.g -eq $g[0] }); $n = @($all | Where-Object { $items[$_.id].Checked }).Count
+    $grp[$g[0]].Header = "$($g[1])   $($all.Count)개 중 ${n}개 고름"
+  }
+  $ok = $S.ready -and -not $S.busy; $ch = Changes
+  $need = ($ch.Count -gt 0) -or ($S.base -ne 'on')
+  $retry = (-not $S.ready) -and (-not $S.busy) -and [bool]$S.game   # 상태를 못 읽었으면(게임이 켜져 있는 등) 다시 확인하는 단추로 씀
+  $btGo.Text = $(if ($retry) { '다시 확인' } else { '적용하기' })
+  $btGo.Enabled = ($ok -and $need) -or $retry; $btGo.BackColor = $(if ($btGo.Enabled) { [System.Drawing.Color]::FromArgb(0, 103, 192) } else { [System.Drawing.Color]::FromArgb(204, 204, 204) }); $btGo.ForeColor = [System.Drawing.Color]::White
+  $btOff.Enabled = $ok -and ($S.base -ne 'off'); $btDef.Enabled = $ok -and -not $S.jpOnly; $btGame.Enabled = -not $S.busy; $lv.Enabled = $ok -and -not $S.jpOnly
+  $pb.Visible = $S.busy
+  if ($S.busy) { return }
+  $lbSum.ForeColor = $cInk
+  if (-not $S.ready) { return }
+  if ($S.jpOnly) { $lbSum.Text = $(if ($need) { '일본판만 있습니다. 적용하면 대전맵 5곳과 항상 들어가는 것이 들어갑니다.' } else { '일본판에 모두 들어 있습니다.' }) }
+  elseif ($S.base -eq 'off') { $lbSum.Text = "처음 적용합니다. 고른 것 $(@($opts | Where-Object { $items[$_.id].Checked }).Count)개를 넣습니다." }
+  elseif ($ch.Count -gt 0) {
+    $w = @($ch | ForEach-Object { "$($_[0]) $($_[1])" })
+    $lbSum.Text = "바뀌는 것 $($ch.Count)개: " + $(if ($w.Count -gt 4) { ($w[0..3] -join ', ') + ' 등' } else { $w -join ', ' })
+  }
+  elseif ($S.base -ne 'on') { $lbSum.Text = '적용이 덜 끝난 상태입니다. 적용하기를 누르면 이어서 마칩니다.' }
+  else { $lbSum.Text = '바뀌는 것이 없습니다.' }
+}
+function SetChecks([scriptblock]$rule) {
+  $S.filling = $true
+  try { foreach ($o in $opts) { if (-not $S.lock[$o.id]) { $items[$o.id].Checked = [bool](& $rule $o) } } } finally { $S.filling = $false }
+  Refresh-View
+}
+
+# ---- patch.ps1 부르기 (숨은 창에서 돌고, 결과는 파일로 받음) ----
+function Q([string]$s) { if ($s.EndsWith('\')) { $s += '\' }; '"' + $s + '"' }
+function StartJob([string]$kind, [string]$extra) {
+  $S.kind = $kind; $S.busy = $true; $S.out = [System.IO.Path]::GetTempFileName()
+  $psi = New-Object System.Diagnostics.ProcessStartInfo
+  $psi.FileName = [System.IO.Path]::Combine($PSHOME, 'powershell.exe')
+  $psi.Arguments = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File $(Q $patchPs) -Game $(Q $S.game) -Out $(Q $S.out) $extra"
+  $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
+  $lbSum.ForeColor = $cInk; $lbSum.Text = '시작하는 중...'
+  Refresh-View
+  try { $S.proc = [System.Diagnostics.Process]::Start($psi); $timer.Start() }
+  catch { $S.busy = $false; Fail "실행하지 못했습니다: $_" }
+}
+function ReadOut() {
+  try {
+    $fs = New-Object System.IO.FileStream($S.out, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+    try { $rd = New-Object System.IO.StreamReader($fs, [System.Text.Encoding]::UTF8); $x = $rd.ReadToEnd() } finally { $fs.Close() }
+    return ,@($x -split "`r?`n" | Where-Object { $_ })
+  } catch { return ,@() }
+}
+function Say([string]$text, [string]$icon) { if ($S.quiet) { $S.said = $text } else { [void][System.Windows.Forms.MessageBox]::Show($form, $text, $title, 'OK', $icon) } }
+function Ask([string]$text) { if ($S.quiet) { $S.said = $text; return $true }; return ([System.Windows.Forms.MessageBox]::Show($form, $text, $title, 'YesNo', 'Question', 'Button2') -eq 'Yes') }
+function Fail([string]$why) {
+  if ($why -match 'denied|거부') { $why += "`n`n게임 폴더에 쓸 권한이 없는 것 같습니다. 적용.bat 을 마우스 오른쪽 단추로 눌러 «관리자 권한으로 실행»해 보세요." }
+  $S.busy = $false; Refresh-View
+  $lbSum.ForeColor = $cDel; $lbSum.Text = $(if ($S.kind -eq 'status') { '게임 상태를 확인하지 못했습니다.' } else { '끝까지 마치지 못했습니다.' })
+  Say $why 'Warning'
+}
+function LoadStatus([string]$after) {
+  $S.after = $after; $S.ready = $false; $S.cur = @{}; $S.lock = @{}; $S.base = 'unknown'; $S.jpOnly = $false
+  $tbGame.Text = $S.game
+  if (-not $S.game) { Refresh-View; $lbSum.ForeColor = $cDel; $lbSum.Text = '게임 폴더를 찾지 못했습니다. «다른 폴더 고르기»를 눌러 주세요.'; return }
+  StartJob 'status' '-Status'
+}
+function FinishJob() {
+  $r = ReadOut; try { [System.IO.File]::Delete($S.out) } catch {}
+  $err = @($r | Where-Object { $_ -like 'ERROR *' }); $ok = ($r -contains 'OK')
+  $kind = $S.kind
+  if ($err.Count -gt 0 -or -not $ok) {
+    $why = $(if ($err.Count -gt 0) { $err[0].Substring(6) } else { "중간에 멈췄습니다. 이 폴더의 log_ 로 시작하는 파일에 기록이 있습니다." })
+    if ($kind -eq 'status') { if ($S.after -eq 'failed') { $why = $S.failed }; Fail $why } else { $S.failed = $why; LoadStatus 'failed' }
+    return
+  }
+  if ($kind -ne 'status') { LoadStatus $kind; return }
+  foreach ($l in $r) {
+    $p = $l.Split([char[]]' ', 4)
+    if ($p[0] -eq 'OPT') {
+      $v = $p[2]; if ($v -like 'lock*') { $S.lock[$p[1]] = $l.Substring($l.IndexOf($v) + $v.Length + 1); $S.cur[$p[1]] = $(if ($v -eq 'lockon') { 'on' } else { 'off' }) } else { $S.cur[$p[1]] = $v }
+    } elseif ($p[0] -eq 'BASE') { $S.base = $p[1] } elseif ($p[0] -eq 'JPONLY') { $S.jpOnly = $true }
+  }
+  $S.filling = $true
+  try {
+    foreach ($o in $opts) {
+      $c = $S.cur[$o.id]
+      $items[$o.id].Checked = $(if ($S.jpOnly) { $false } elseif ($S.lock[$o.id]) { $c -eq 'on' } elseif ($S.base -eq 'off') { $o.def } else { $c -eq 'on' -or $c -eq 'part' })
+    }
+  } finally { $S.filling = $false }
+  $S.ready = $true; $S.busy = $false; Refresh-View; ShowDetail $S.sel
+  switch ($S.after) {
+    'apply'   { $lbSum.ForeColor = $cIn; $lbSum.Text = '적용이 끝났습니다. 평소처럼 게임을 실행하세요.'; Say "적용이 끝났습니다.`n평소처럼 게임을 실행하세요.`n`n이 폴더의 backup 폴더는 되돌릴 때 필요하니 지우지 마세요." 'Information' }
+    'restore' { $lbSum.ForeColor = $cIn; $lbSum.Text = '전부 되돌렸습니다.'; Say '전부 되돌렸습니다. 게임이 이 패치를 넣기 전 상태로 돌아갔습니다.' 'Information' }
+    'failed'  { $S.kind = 'apply'; Fail $S.failed }
+  }
+}
+$timer = New-Object System.Windows.Forms.Timer; $timer.Interval = 200
+$timer.Add_Tick({
+  if (-not $S.proc) { $timer.Stop(); return }
+  $done = $S.proc.HasExited
+  if (-not $done) { $st = @((ReadOut) | Where-Object { $_ -like 'STEP *' }); if ($st.Count -gt 0) { $lbSum.Text = $st[-1].Substring(5) + '...' }; return }
+  $timer.Stop(); $S.proc.Dispose(); $S.proc = $null
+  try { FinishJob } catch { $S.kind = 'status'; Fail "결과를 읽는 중 오류가 났습니다: $_" }
+})
+function DoApply() {
+  $sel = @($opts | Where-Object { $items[$_.id].Checked -or $S.lock[$_.id] } | ForEach-Object { $_.id })
+  $pick = $(if ($sel.Count -gt 0) { $sel -join ',' } else { 'none' })
+  StartJob 'apply' "-Pick $pick"
+}
+function DoRestore() {
+  if (Ask "이 패치가 바꾼 것을 전부 되돌릴까요?`n`n맵과 기능이 모두 빠지고, 항상 들어가는 것도 함께 빠집니다.") { StartJob 'restore' '-Restore' }
+}
+
+$lv.Add_ItemCheck({ param($src, $e) if ($S.filling) { return }; if (-not $S.ready -or $S.jpOnly -or $S.lock[$lv.Items[$e.Index].Name]) { $e.NewValue = $e.CurrentValue } })
+$lv.Add_ItemChecked({ param($src, $e) if ($S.filling -or -not $S.shown) { return }; Refresh-View; $e.Item.Selected = $true })
+$lv.Add_SelectedIndexChanged({ if ($lv.SelectedItems.Count -gt 0) { ShowDetail $lv.SelectedItems[0].Name } })
+$btDef.Add_Click({ SetChecks { param($o) $o.def } })
+$btGo.Add_Click({ if ($S.ready) { DoApply } else { LoadStatus '' } })
+$btOff.Add_Click({ DoRestore })
+$btGame.Add_Click({
+  $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = 'San12PK CostModZ.exe 또는 San12PK.exe 가 있는 게임 폴더를 골라 주세요.'; $d.ShowNewFolderButton = $false
+  if ($S.game) { $d.SelectedPath = $S.game }
+  if ($d.ShowDialog($form) -eq 'OK') {
+    if (HasGame $d.SelectedPath) {
+      $S.game = $d.SelectedPath; try { [System.IO.File]::WriteAllText($rememberFile, $S.game) } catch {}
+      LoadStatus ''
+    } else { Say '그 폴더에는 San12PK CostModZ.exe 도 San12PK.exe 도 없습니다.' 'Warning' }
+  }
+})
+$form.Add_FormClosing({ param($src, $e) if ($S.busy -and $S.kind -ne 'status') { $e.Cancel = $true; Say '게임 파일을 바꾸는 중입니다. 끝날 때까지 기다려 주세요.' 'Information' } })
+$form.Add_Resize({ if ($S.shown -and $S.sel) { ShowDetail $S.sel } })
+$form.Add_Shown({ $S.shown = $true; $form.Activate(); if (-not $S.game) { $S.game = FindGame }; LoadStatus '' })
+$S.sel = 'jt'; Refresh-View; ShowDetail 'jt'
+if (-not $NoShow) { [System.Windows.Forms.Application]::Run($form) }
