@@ -91,7 +91,7 @@ $form.Text = $title; $form.Font = $font; $form.StartPosition = 'CenterScreen'; $
 $area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $W = [Math]::Min(1040, [int]($area.Width / $dpiK) - 20); $H = [Math]::Min(800, [int]($area.Height / $dpiK) - 60)
 $form.ClientSize = New-Object System.Drawing.Size((Px $W), (Px $H))
-$form.MinimumSize = New-Object System.Drawing.Size((Px 900), (Px 520))
+$form.MinimumSize = New-Object System.Drawing.Size((Px 900), (Px ([Math]::Min(620, $H))))
 function Put($ctl, $x, $y, $w, $h, $anchor) { $ctl.SetBounds((Px $x), (Px $y), (Px $w), (Px $h)); $ctl.Anchor = $anchor; $form.Controls.Add($ctl) }
 
 $lbGame = New-Object System.Windows.Forms.Label; $lbGame.Text = '게임 폴더'; $lbGame.TextAlign = 'MiddleLeft'; Put $lbGame 16 14 70 28 'Top,Left'
@@ -128,7 +128,7 @@ Put $gv 16 54 540 ($H - 54 - 66) 'Top,Bottom,Left'
 $pn = New-Object System.Windows.Forms.Panel; $pn.BackColor = [System.Drawing.Color]::FromArgb(250, 250, 250); $pn.BorderStyle = 'FixedSingle'
 Put $pn 568 54 ($W - 568 - 16) ($H - 54 - 66) 'Top,Bottom,Left,Right'
 $pw = $pn.ClientSize.Width; $ph = $pn.ClientSize.Height
-$pic = New-Object System.Windows.Forms.PictureBox; $pic.SizeMode = 'Zoom'; $pic.SetBounds((Px 12), (Px 12), ($pw - (Px 24)), [int](($pw - (Px 24)) * 0.7225)); $pic.Anchor = 'Top,Left,Right'; $pn.Controls.Add($pic)
+$pic = New-Object System.Windows.Forms.PictureBox; $pic.SizeMode = 'Zoom'; $pic.SetBounds((Px 12), (Px 12), ($pw - (Px 24)), [int](($pw - (Px 24)) * 0.7225)); $pic.Anchor = 'Top,Left,Right'; $pic.BackColor = $pn.BackColor; $pn.Controls.Add($pic)
 $lbName = New-Object System.Windows.Forms.Label; $lbName.Font = New-Object System.Drawing.Font('Malgun Gothic', 13, [System.Drawing.FontStyle]::Bold); $lbName.Anchor = 'Top,Left,Right'; $pn.Controls.Add($lbName)
 $tbText = New-Object System.Windows.Forms.TextBox; $tbText.Multiline = $true; $tbText.ReadOnly = $true; $tbText.BorderStyle = 'None'; $tbText.BackColor = $pn.BackColor; $tbText.TabStop = $false; $tbText.ScrollBars = 'None'
 $tbText.Anchor = 'Top,Bottom,Left,Right'; $pn.Controls.Add($tbText)
@@ -148,6 +148,8 @@ function ShowDetail([string]$id) {
   $f = [System.IO.Path]::Combine($here, 'images', "$id.jpg"); $old = $pic.Image; $pic.Image = $null; if ($old) { $old.Dispose() }
   if ([System.IO.File]::Exists($f)) { $ms = New-Object System.IO.MemoryStream(,[System.IO.File]::ReadAllBytes($f)); $pic.Image = [System.Drawing.Image]::FromStream($ms) }
   $pic.Visible = ($null -ne $pic.Image)
+  # 그림은 지금 폭에 맞추되, 아래에 이름과 설명이 들어갈 자리(190)는 남긴다
+  $pic.Height = [Math]::Max((Px 60), [Math]::Min([int]($pic.Width * 0.7225), $lbBase.Top - (Px 12) - (Px 190)))
   $y = $(if ($pic.Image) { $pic.Bottom + (Px 10) } else { Px 14 })
   $lbName.SetBounds((Px 9), $y, ($pn.ClientSize.Width - (Px 20)), (Px 30)); $lbName.Text = $o.n
   $t = $o.t; if ($S.lock[$id]) { $t = "지금은 바꿀 수 없습니다: $($S.lock[$id])`r`n`r`n$t" }
