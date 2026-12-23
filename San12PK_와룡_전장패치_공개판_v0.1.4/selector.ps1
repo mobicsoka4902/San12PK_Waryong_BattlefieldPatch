@@ -75,7 +75,7 @@ function FindGame() {
 }
 
 # ---- 상태 ----
-$S = @{ game=''; cur=@{}; on=@{}; lock=@{}; base='unknown'; jpOnly=$false; ready=$false; busy=$false; proc=$null; kind=''; out=''; count=0 }
+$S = @{ gridErr=0; game=''; cur=@{}; on=@{}; lock=@{}; base='unknown'; jpOnly=$false; ready=$false; busy=$false; proc=$null; kind=''; out=''; count=0 }
 
 # ---- 창 ----
 [System.Windows.Forms.Application]::EnableVisualStyles()
@@ -111,7 +111,8 @@ $rowOf = @{}; $grpRow = @{}
 $cBlue = [System.Drawing.Color]::FromArgb(0, 51, 153)
 foreach ($g in $groups) {
   $i = $gv.Rows.Add(); $r = $gv.Rows[$i]; $grpRow[$g[0]] = $r
-  $r.Cells[0] = New-Object System.Windows.Forms.DataGridViewTextBoxCell
+  # 제목 줄에는 체크 칸이 없다. 체크 칸 열의 빈 값(false)을 물려받으면 표가 오류 창을 띄우므로 빈 글자로 정해 둔다
+  $r.Cells[0] = New-Object System.Windows.Forms.DataGridViewTextBoxCell; $r.Cells[0].Style.NullValue = ''; $r.Cells[0].Value = ''
   $r.DefaultCellStyle.BackColor = [System.Drawing.Color]::FromArgb(243, 246, 251); $r.DefaultCellStyle.SelectionBackColor = $r.DefaultCellStyle.BackColor
   $r.Cells[1].Style.Font = $fontB; $r.Cells[1].Style.ForeColor = $cBlue; $r.Cells[1].Style.SelectionForeColor = $cBlue; $r.Cells[1].Value = $g[1]
   $r.Cells[3].Style.ForeColor = $cGrey; $r.Cells[3].Style.SelectionForeColor = $cGrey
@@ -121,6 +122,7 @@ foreach ($g in $groups) {
     $r.Cells[0].Value = $false; $r.Cells[1].Value = $o.n; $r.Cells[2].Value = $o.a; $r.Cells[2].Style.ForeColor = [System.Drawing.Color]::FromArgb(68, 68, 68)
   }
 }
+$gv.Add_DataError({ param($src, $e) $e.ThrowException = $false; $S.gridErr++ })   # 표가 스스로 오류 창을 띄우지 않게 함(시험에서는 0 이어야 함)
 Put $gv 16 54 540 ($H - 54 - 66) 'Top,Bottom,Left'
 
 $pn = New-Object System.Windows.Forms.Panel; $pn.BackColor = [System.Drawing.Color]::FromArgb(250, 250, 250); $pn.BorderStyle = 'FixedSingle'
@@ -132,7 +134,7 @@ $tbText = New-Object System.Windows.Forms.TextBox; $tbText.Multiline = $true; $t
 $tbText.Anchor = 'Top,Bottom,Left,Right'; $pn.Controls.Add($tbText)
 $lbBase = New-Object System.Windows.Forms.Label; $lbBase.ForeColor = $cGrey; $lbBase.Font = New-Object System.Drawing.Font('Malgun Gothic', 8.5)
 $lbBase.Text = "항상 들어가는 것: 진양 서쪽 관문, 출진 미리보기 튕김 수정, 전투 AI 수정`r`n일본판 San12PK.exe에는 고르기가 적용되지 않습니다. 대전맵 5곳만 들어갑니다."
-$lbBase.SetBounds((Px 12), ($ph - (Px 62)), ($pw - (Px 24)), (Px 54)); $lbBase.Anchor = 'Bottom,Left,Right'; $pn.Controls.Add($lbBase)
+$lbBase.SetBounds((Px 12), ($ph - (Px 80)), ($pw - (Px 24)), (Px 72)); $lbBase.Anchor = 'Bottom,Left,Right'; $pn.Controls.Add($lbBase)
 
 $btDef = New-Object System.Windows.Forms.Button; $btDef.Text = '추천대로 고르기'; Put $btDef 16 ($H - 52) 128 36 'Bottom,Left'
 $btOff = New-Object System.Windows.Forms.Button; $btOff.Text = '전부 되돌리기'; Put $btOff 152 ($H - 52) 118 36 'Bottom,Left'
