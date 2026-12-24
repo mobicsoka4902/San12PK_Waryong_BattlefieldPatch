@@ -1,5 +1,5 @@
 import subprocess,shutil,os,hashlib,sys
-K=sys.argv[1] if len(sys.argv)>1 else '/tmp/gc2/kit/BaltakGacha_test2'; SRC='/mnt/project-files/일기토등용_시험/출진버그_확인/'
+K=sys.argv[1] if len(sys.argv)>1 else '/mnt/project-files/발탁_보물압수/코스트뽑기/시험판3/BaltakGacha_test3'; SRC='/mnt/project-files/일기토등용_시험/출진버그_확인/'
 K1='/mnt/project-files/발탁_보물압수/코스트뽑기/시험판1/BaltakGacha_test1'
 def sha(p): return hashlib.sha256(open(p,'rb').read()).hexdigest()
 ok=0;bad=0
@@ -10,7 +10,7 @@ def chk(n,c):
 def run(kit,mode,game):
     r=subprocess.run(['pwsh','-NoProfile','-File',kit+'/gacha.ps1','-Mode',mode,'-Game',game],capture_output=True,text=True,stdin=subprocess.DEVNULL)
     return r.returncode,r.stdout
-G=lambda f:open('/tmp/gc2/'+f,'rb').read()
+G=lambda f:open('/tmp/gc4/'+f,'rb').read()
 S=[(0x1B67D79,G('hook.bin')),(0x1FC6FB,G('ld.bin')),(0x1F57800,G('cave.bin')),(0x1F5DC00,G('cave2.bin'))]
 assert open(K+'/data/cave.bin','rb').read()==S[2][1] and open(K+'/data/scene.bin','rb').read()==S[3][1]
 def put(o,idx):
@@ -18,7 +18,7 @@ def put(o,idx):
     for i in idx: a,x=S[i]; b[a:a+len(x)]=x
     return bytes(b)
 for nm in ('game_now_sortiefix_F3C2E98B.exe','waryong_original_B1DCC19C.exe','game_now_C1E263F5.exe','game_before_intercept_3DEAD851.exe'):
-    w='/tmp/gc2/t/w'; shutil.rmtree(w,ignore_errors=True); os.makedirs(w+'/game'); shutil.copytree(K,w+'/kit'); shutil.copytree(K1,w+'/kit1')
+    w='/tmp/gc4/t/w'; shutil.rmtree(w,ignore_errors=True); os.makedirs(w+'/game'); shutil.copytree(K,w+'/kit'); shutil.copytree(K1,w+'/kit1')
     e=w+'/game/San12PK CostModZ.exe'; shutil.copy(SRC+nm,e); h0=sha(e); o=open(e,'rb').read()
     c,out=run(w+'/kit','On',w+'/game'); n=open(e,'rb').read()
     chk(nm+' on',c==0 and n==put(o,[0,1,2,3]))
@@ -37,6 +37,15 @@ for nm in ('game_now_sortiefix_F3C2E98B.exe','waryong_original_B1DCC19C.exe','ga
     open(e,'wb').write(o); c,out=run(w+'/kit1','On',w+'/game'); hv1=sha(e); chk(nm+' v1 on',c==0 and hv1!=h0)
     c,out=run(w+'/kit','On',w+'/game'); chk(nm+' v1->v2',c==0 and sha(e)==h1 and '앞 판' in out)
     open(e,'wb').write(o); run(w+'/kit1','On',w+'/game'); c,out=run(w+'/kit','Off',w+'/game'); chk(nm+' v1->off',c==0 and sha(e)==h0)
+    # 시험판 2(보기 4개, 결과 화면 고치기 전)가 켜진 상태 -> 이 판 On 은 올려 줌, Off 는 원래대로, 옛 키트는 이 판을 거절
+    K2='/mnt/project-files/발탁_보물압수/코스트뽑기/시험판2/BaltakGacha_test2'; shutil.copytree(K2,w+'/kit2')
+    open(e,'wb').write(o); c,out=run(w+'/kit2','On',w+'/game'); hv2=sha(e); chk(nm+' t2 on',c==0 and hv2 not in (h0,h1))
+    c,out=run(w+'/kit','On',w+'/game'); chk(nm+' t2->t3',c==0 and sha(e)==h1 and '고치기 전' in out)
+    c,out=run(w+'/kit2','On',w+'/game'); chk(nm+' t2 kit refuses t3 on',c==3 and sha(e)==h1)
+    c,out=run(w+'/kit2','Off',w+'/game'); chk(nm+' t2 kit refuses t3 off',c==3 and sha(e)==h1)
+    open(e,'wb').write(o); run(w+'/kit2','On',w+'/game'); c,out=run(w+'/kit','Off',w+'/game'); chk(nm+' t2->off',c==0 and sha(e)==h0)
+    v2=open(K2+'/data/cave.bin','rb').read(); b=bytearray(put(o,[0,3])); b[0x1F57800:0x1F57800+0x580]=v2; open(e,'wb').write(b); hh=sha(e)
+    c,out=run(w+'/kit','On',w+'/game'); chk(nm+' t2 mixed refuse',c==3 and sha(e)==hh)
     # 앞 판 + 우리 다른 자리가 섞인 이상한 상태는 거절
     v1=open(w+'/kit1/data/cave.bin','rb').read(); b=bytearray(put(o,[0,1])); b[0x1F57800:0x1F57800+0x580]=v1; open(e,'wb').write(b); hh=sha(e)
     c,out=run(w+'/kit','On',w+'/game'); chk(nm+' v1 mixed refuse',c==3 and sha(e)==hh)

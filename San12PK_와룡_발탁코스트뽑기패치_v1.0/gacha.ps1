@@ -29,6 +29,7 @@ $HOOK=0x1B67D79; $LD=0x1FC6FB; $CAVE=0x1F57800; $CAVESZ=0x580; $CAVE2=0x1F5DC00;
 [byte[]]$LdNew=0xE8,0x3D,0xC6,0xF5,0x36
 [byte[]]$FnHead=0x89,0x88,0x9C,0x00,0x00,0x00,0x60,0x8B,0xF0,0x8B,0x08   # 코스트 계산 함수 첫머리(와룡 CostModZ 확인용)
 $OldCaveSha='50F21CFB093F9069F28233576B6751AB70650DDC0D6D4A9FB8763C1A89550631'   # 앞 판(작은 창만 뜨는 판)의 빈 자리 내용
+$Old2CaveSha='5FE310B78F153493590E84DAD30B2BBF85F9380232CEBE214BA8D5149EC27E53'   # 앞 판(육성 결과 화면 표시를 고치기 전 판)의 빈 자리 내용
 function Load($f,$n,$h){
   $p=[IO.Path]::Combine($here,'data',$f)
   if(-not (Test-Path -LiteralPath $p)){ Die "data\$f 이 없습니다. 압축을 모두 풀었는지 확인해 주세요." 6 }
@@ -36,7 +37,7 @@ function Load($f,$n,$h){
   if($x.Length -ne $n -or (Get-FileHash -LiteralPath $p).Hash -ne $h){ Die "data\$f 이 이 판의 것이 아닙니다." 6 }
   return ,$x
 }
-[byte[]]$CaveNew=Load 'cave.bin' $CAVESZ '5FE310B78F153493590E84DAD30B2BBF85F9380232CEBE214BA8D5149EC27E53'
+[byte[]]$CaveNew=Load 'cave.bin' $CAVESZ '033A47EC7A452E68A6B5F64181A759FBA7DD2CA49E1F83F8A1B4D76840AD2969'
 [byte[]]$Cave2New=Load 'scene.bin' $CAVE2SZ 'B4AE4CC946B6172EE748C7F2E9A822B4D0ACF73D2AC1331C1B7DC09D4B2897A7'
 function Same($b,$o,[byte[]]$x){ for($i=0;$i -lt $x.Length;$i++){ if($b[$o+$i] -ne $x[$i]){ return $false } }; return $true }
 function Zero($b,$o,$n){ for($i=0;$i -lt $n;$i++){ if($b[$o+$i] -ne 0){ return $false } }; return $true }
@@ -47,15 +48,17 @@ if($fi.IsReadOnly){ Die "$name 가 읽기 전용입니다. 파일 속성에서 �
 if($b.Length -lt ($CAVE2+$CAVE2SZ) -or -not (Same $b $FN $FnHead)){ Die "$name 가 와룡패치 CostModZ 실행 파일이 아닌 것 같습니다." 3 }
 $h=$(if(Same $b $HOOK $HookOrig){'orig'}elseif(Same $b $HOOK $HookNew){'new'}else{'other'})
 $l=$(if(Same $b $LD $LdOrig){'orig'}elseif(Same $b $LD $LdNew){'new'}else{'other'})
-$c=$(if(Zero $b $CAVE $CAVESZ){'orig'}elseif(Same $b $CAVE $CaveNew){'new'}elseif([BitConverter]::ToString($sha.ComputeHash($b,$CAVE,$CAVESZ)).Replace('-','') -eq $OldCaveSha){'old'}else{'other'})
+$cs=[BitConverter]::ToString($sha.ComputeHash($b,$CAVE,$CAVESZ)).Replace('-','')
+$c=$(if(Zero $b $CAVE $CAVESZ){'orig'}elseif(Same $b $CAVE $CaveNew){'new'}elseif($cs -eq $OldCaveSha){'old'}elseif($cs -eq $Old2CaveSha){'old2'}else{'other'})
 $c2=$(if(Zero $b $CAVE2 $CAVE2SZ){'orig'}elseif(Same $b $CAVE2 $Cave2New){'new'}else{'other'})
 $all=@($h,$l,$c,$c2)
 $s=$(if($all -contains 'other'){'other'}
      elseif($c -eq 'old'){ if($h -eq 'new' -and $l -eq 'orig' -and $c2 -eq 'orig'){'old'}else{'other'} }
+     elseif($c -eq 'old2'){ if($h -eq 'new' -and $l -eq 'new' -and $c2 -eq 'new'){'old2'}else{'other'} }
      elseif(@($all | Where-Object { $_ -ne 'orig' }).Count -eq 0){'off'}
      elseif(@($all | Where-Object { $_ -ne 'new' }).Count -eq 0){'on'}
      else{'part'})
-Write-Host ("지금 상태: {0}" -f $(switch($s){'off'{'꺼져 있음'} 'on'{'켜져 있음'} 'part'{'반쯤 들어가 있음'} 'old'{'앞 판(작은 창만 뜨는 판)이 켜져 있음'} default{'다른 값'}}))
+Write-Host ("지금 상태: {0}" -f $(switch($s){'off'{'꺼져 있음'} 'on'{'켜져 있음'} 'part'{'반쯤 들어가 있음'} 'old'{'앞 판(작은 창만 뜨는 판)이 켜져 있음'} 'old2'{'앞 판(육성 결과 화면 표시를 고치기 전 판)이 켜져 있음'} default{'다른 값'}}))
 if($s -eq 'other'){ Die '이 패치가 쓰는 자리에 다른 값이 들어 있습니다(다른 패치나 다른 판).' 3 }
 if($Mode -eq 'On' -and $s -eq 'on'){ Write-Host '이미 켜져 있습니다. 바꾼 것이 없습니다.'; exit 0 }
 if($Mode -eq 'Off' -and $s -eq 'off'){ Write-Host '이미 꺼져 있습니다. 바꾼 것이 없습니다.'; exit 0 }

@@ -1,11 +1,11 @@
 import sys,struct,json,re
 SRC='/mnt/project-files/여성무장_이벤트/시험판_v1/소스/'
 sys.path.insert(0,SRC); sys.path.insert(0,'/mnt/project-files/제갈량_이벤트/본편_v1/')
-sys.argv=['x','/tmp/g2p.exe','/mnt/project-files/제갈량_이벤트/분석','/mnt/project-files/동오멸망전_시나리오/Scenario27.dat']
+sys.argv=['x','/tmp/g4p.exe','/mnt/project-files/제갈량_이벤트/분석','/mnt/project-files/동오멸망전_시나리오/Scenario27.dat']
 import sim_all as S
 from sim_all import *
-P=json.load(open('/tmp/gc2/patch.json')); MAGIC=P['magic']
-lst=open('/tmp/gc2/cave.lst').read().split('\n')
+P=json.load(open('/tmp/gc4/patch.json')); MAGIC=P['magic']
+lst=open('/tmp/gc4/cave.lst').read().split('\n')
 def lab(n):
     i=[k for k,l in enumerate(lst) if re.search(r'\b%s:'%n,l)][0]
     for l in lst[i:i+3]:
@@ -55,8 +55,8 @@ for want,ch in ((20,[3]),(10,[2]),(5,[1]),(100,[4])):
     bad+=not ok
     T[want]=texts
 # 글이 초안과 같은지 (##는 그대로: 여기서는 start 를 안 거침)
-sys.path.insert(0,'/tmp/gc2')
-src=open('/tmp/gc2/build.py').read(); TXT=eval(src[src.index('TXT={'):src.index('TAB=')].split('=',1)[1])
+sys.path.insert(0,'/tmp/gc4')
+src=open('/tmp/gc4/build.py').read(); TXT=eval(src[src.index('TXT={'):src.index('TAB=')].split('=',1)[1])
 enc=E.enc
 O=['s_intro','s_q','s_o5','s_o10','s_o20','s_o0']; exp={20:O+['s_r20'],10:O+['s_r10'],5:O+['s_r5'],100:O+['s_none']}
 for k in exp:

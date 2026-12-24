@@ -13,7 +13,7 @@ def mk():
         a=ib+s.VirtualAddress; n=(max(s.Misc_VirtualSize,s.SizeOfRawData)+0xfff)&~0xfff
         if s.Name.startswith(b'.data'): n=0x100000
         mu.mem_map(a,n); mu.mem_write(a,data[s.PointerToRawData:s.PointerToRawData+min(s.SizeOfRawData,n)])
-    mu.mem_map(0x3b10000,0x5000)
+    mu.mem_map(0x3b10000,0x5000); mu.mem_map(0x39f3000,0x1000)
     mu.mem_map(0x10000,0x20000); mu.mem_map(0x50000000,0x10000); mu.mem_map(0x60000000,0x1000); mu.mem_write(0x60000000,b'\xc3'*16)
     return mu
 mu=mk()
@@ -22,7 +22,7 @@ assert bytes(mu.mem_read(P['cave_va'],0x580))==bytes(0x580) and bytes(mu.mem_rea
 mu.mem_write(P['hook_va'],hook); mu.mem_write(P['cave_va'],cave); mu.mem_write(P['cave2_va'],cave2); mu.mem_write(P['ld_va'],ld)
 mu.mem_write(0x1e05460,struct.pack('<I',0x60000000))
 mu.mem_write(0x374ac558,struct.pack('<4i',40000,40000,40000,40000)); mu.mem_write(0x374ac5c0,struct.pack('<3i',-7000000,3,7))
-REC=0x50000000; OBJ=0x50001000; RET=0x50002000; SOBJ=0x50003000
+TR=0x50004000; REC=0x50000000; OBJ=0x50001000; RET=0x50002000; SOBJ=0x50003000
 SE=P['secent']; VARS=0x3b10248; SEC0=[0x1e5ee1c,0,0,0,0,0,0]
 st={}
 def script_run(choices):
@@ -82,8 +82,18 @@ def lab(n):
         if m: return int(m.group(1),16)
 st['act_off']=lab('act')
 def run(num,ab,grow,mode,ans,sobj=SOBJ):
+    if st.get('tnum') is None: st['tnum']=num
     rec=bytearray(0x200); struct.pack_into('<I',rec,0,num|0x5a5a5800 if False else num); rec[0x44:0x48]=bytes(ab); rec[0xf4:0xf8]=bytes(grow)
     mu.mem_write(REC,bytes(rec)); mu.mem_write(OBJ,struct.pack('<II',0,REC))
+    # 수행 관리 자리: 칸 10개, 지금 처리 중인 칸(깃발 0x20)에 이 무장의 수행 기록
+    tk=st.get('tk',3); tn=st.get('tnum',num); tr=st.get('train',[0,0,0,0])
+    s0=[max(1,a-t) for a,t in zip(ab,tr)]; st['s0']=s0
+    for k in range(10):
+        tb=bytearray(0x100)
+        if k==tk: struct.pack_into('<I',tb,0,0x20|((tn&0xfff)<<6)|((s0[0]&0xff)<<18)|(1<<27)); tb[4:7]=bytes(s0[1:]); tb[7]=0x5a
+        else: struct.pack_into('<I',tb,0,((700+k)<<6)|(50<<18)); tb[4:7]=bytes([50,50,50])
+        mu.mem_write(TR+0x100*k,bytes(tb)); Wr(0x39f3ac8+8+8*k,TR+0x100*k)
+    st['tb0']=bytes(mu.mem_read(TR,0xa00))
     for k,x in enumerate(SEC0): Wr(SE+4*k,x)
     Wr(0x3b12e20,sobj); Wr(VARS+4*0x25,0x7777)
     st.update(asked=[],shown=[],ans=list(ans),ans2=list(ans),eng=[],mode=mode,num=num,v40=None)
@@ -100,6 +110,14 @@ def run(num,ab,grow,mode,ans,sobj=SOBJ):
     for i in range(0x200):
         if out[i]!=rec[i]: assert 0x0e<=i<0x16 or 0x44<=i<0x48 or 0x9c<=i<0xa0,hex(i)
     assert [R(SE+4*k) for k in range(7)]==SEC0 and R(P['cave_va']+st['act_off'])==0      # 구간 표·깃발 되돌림
+    tb1=bytes(mu.mem_read(TR,0xa00)); tb0=st['tb0']; snap=None
+    for i in range(0xa00):
+        if tb0[i]!=tb1[i]: assert 0<=tk<10 and tn==num and TR+0x100*tk<=TR+i<TR+0x100*tk+7,hex(i)
+    if 0<=tk<10:
+        d0=struct.unpack_from('<I',tb1,0x100*tk)[0]; e0=struct.unpack_from('<I',tb0,0x100*tk)[0]
+        assert d0&~(0xff<<18)==e0&~(0xff<<18) and tb1[0x100*tk+7]==0x5a
+        snap=[(d0>>18)&0xff]+list(tb1[0x100*tk+4:0x100*tk+7])
+    st['snap']=snap
     return cost,list(out[0x44:0x48]),list(st['asked']),list(st['shown'])
 bad=0; N=int(sys.argv[1]) if len(sys.argv)>1 else 20000
 TAB={20:(1,[300,500,800,1000,1200,1400,1500,1600,1700]),10:(4,[800,1400,2000,2700,3100]),5:(5,[100,500,900,2000,3000,3500])}
@@ -110,9 +128,11 @@ for mode in ('run','norun','noobj'):
     n_=N if (amt and mode=='run') else max(300,N//10)
     for k in range(n_):
         ab=[random.randint(30,100) for _ in range(4)]; gr=[random.randint(0,10) for _ in range(4)]
+        st['train']=[random.randint(0,12) for _ in range(4)]; st['tk']=random.randint(0,9); st['tnum']=None
         ans=CH[amt] if mode=='run' else YN[amt]
         cost,ab2,asked,shown=run(random.randint(750,799),ab,gr,mode,ans,0 if mode=='noobj' else SOBJ)
         d=[a-b for a,b in zip(ab,ab2)]
+        if [x-y for x,y in zip(ab2,st['snap'])]!=[x-y for x,y in zip(ab,st['s0'])]: bad+=1; print('오른 양 어긋남',ab,ab2,st['s0'],st['snap'])
         if sum(d)!=amt or min(d)<0: bad+=1
         if amt==0 and cost!=7: bad+=1
         if mode=='run':

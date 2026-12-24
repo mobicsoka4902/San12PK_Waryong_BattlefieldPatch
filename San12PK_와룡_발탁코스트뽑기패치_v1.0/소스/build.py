@@ -297,6 +297,7 @@ try:
  ret
 hit:
  dec byte [esi+eax+0x44]
+ call snap
  dec ecx
  jnz ded
  ret
@@ -314,6 +315,40 @@ nx:
  inc eax
  jmp nx
 got:
+ ret
+snap:                        ; 육성 결과 화면의 "오른 양"(지금 값 - 수행 시작 값)에 깎인 몫이 섞이지 않게,
+ pushad                      ; 수행 기록에 적힌 시작 값도 같은 능력에서 1 내림 (eax = 능력 0~3, esi = 무장 기록)
+ mov edi,eax
+ mov ecx,0x39f3ac8           ; 수행 관리 자리 (0x592420 이 돌려주는 값)
+ mov eax,0x5851e0            ; 지금 처리 중인 수행 칸 번호 (코스트 계산을 부른 0x403387 과 같은 방법)
+ call eax
+ cmp eax,9
+ ja snx
+ mov edx,[0x39f3ac8+eax*8+8] ; 그 칸의 수행 기록
+ test edx,edx
+ jz snx
+ mov eax,[edx]
+ shl eax,14
+ sar eax,20                  ; 수행 기록의 무장 번호
+ mov ecx,[esi]
+ and ecx,0x7ff
+ cmp eax,ecx                 ; 이 무장의 기록이 아니면 손대지 않음
+ jne snx
+ test edi,edi
+ jnz snb
+ mov eax,[edx]               ; 통솔 시작 값 = 첫 dword 의 18~25 비트
+ shl eax,6
+ sar eax,24
+ cmp eax,1
+ jle snx
+ sub dword [edx],0x40000
+ jmp snx
+snb:
+ cmp byte [edx+edi+3],1      ; 무력 +4, 지력 +5, 정치 +6
+ jle snx
+ dec byte [edx+edi+3]
+snx:
+ popad
  ret
 narr:
  push 0
