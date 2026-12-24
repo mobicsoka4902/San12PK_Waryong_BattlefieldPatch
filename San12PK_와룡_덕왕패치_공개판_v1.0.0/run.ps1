@@ -1,0 +1,168 @@
+﻿# 삼국지12 PK 와룡 덕왕패치 v1.0.0 — 창에서 고른 것을 한꺼번에 넣고 빼는 곳
+#   patch.ps1   : 맵과 기본 기능(발탁 랜덤, 보물 몰수, COST 4단계, 이름 한글 입력, 일기토 등용). 혼자서도 돕니다.
+#   parts\<이름> : 따로 만든 패치를 그대로 담은 것. 이 파일이 정해진 순서로 켜고 끕니다. 폴더를 빼면 그 항목만 «넣을 수 없음»이 됩니다.
+#   켜는 순서   : patch.ps1 → 출진 고침 → 무장 → 대기만성 → 발탁 코스트(둘 중 하나) → 26번 → 27번+이벤트. 끄는 순서는 반대입니다.
+#   옵션은 patch.ps1 과 같습니다: -Status, -Pick 이름들|default|all|none, -Restore, -Game, -Out
+param([switch]$Restore, [string]$Game = '', [string]$Pick = 'default', [switch]$Status, [string]$Out = '')
+$ErrorActionPreference = 'Stop'
+$here = $PSScriptRoot; $partsDir = Join-Path $here 'parts'
+$lines = New-Object System.Collections.Generic.List[string]
+function Report([string]$s) { $lines.Add($s); if ($Out) { [System.IO.File]::WriteAllLines($Out, $lines.ToArray(), (New-Object System.Text.UTF8Encoding($false))) } }
+function Finish([string]$err) {
+  if ($err) { Report ('ERROR ' + ($err -replace '[\r\n]+', ' ')); Write-Host ('오류: ' + $err) -ForegroundColor Red } else { Report 'OK' }
+  if ($script:logOn) { try { Stop-Transcript | Out-Null } catch {} }
+  exit $(if ($err) { 1 } else { 0 })
+}
+trap { Finish ([string]$_) }
+
+# ---- 항목 (켜는 순서대로) ----
+#   def = 추천, need = 먼저 있어야 하는 것, not = 함께 켤 수 없는 것, kit/on/off/st = 부를 파일과 켜기·끄기·상태 값
+$parts = @(
+  @{ id='sf';  n='출진 유령 무장 고침';  def=$true;  need=@();     not='';   kit='sf\sortie_fix.ps1';  a=@{} }
+  @{ id='mj';  n='무장 413명 추가';      def=$true;  need=@();     not='';   kit='mj\mujang.ps1';      a=@{}; needGB=0.8; dir='GameDir'; files='face\face_tail.bin' }
+  @{ id='lb';  n='대기만성 발탁무장';    def=$false; need=@('bt'); not='';   kit='lb\late_bloomer.ps1'; a=@{} }
+  @{ id='bc';  n='발탁 코스트: 능력 합'; def=$false; need=@();     not='bg'; kit='bc\baltak_cost.ps1'; a=@{} }
+  @{ id='bg';  n='발탁 코스트: 뽑기';    def=$false; need=@();     not='bc'; kit='bg\gacha.ps1';       a=@{} }
+  @{ id='s26'; n='26번 황건초창기';      def=$true;  need=@('mj'); not='';   kit='sc\scenpack.ps1';    a=@{ Id=26 } }
+  @{ id='ev';  n='동오멸망전 이벤트';    def=$true;  need=@('mj'); not='';   kit='ev\event_patch.ps1'; a=@{}; with='s27' }
+  @{ id='s27'; n='27번 동오멸망전';      def=$true;  need=@('mj'); not='';   kit='sc\scenpack.ps1';    a=@{ Id=27 } }
+)
+$byId = @{}; foreach ($p in $parts) { $byId[$p.id] = $p }
+$partIds = @($parts | Where-Object { -not $_.with } | ForEach-Object { $_.id })   # 창에 나오는 것. ev 는 s27 에 묶여 함께 켜고 끔
+
+# 딸린 패치 하나를 부르고 화면에 적은 글을 모두 돌려준다. (각 파일의 exit 는 그 파일만 끝낸다)
+function CallKit($p, [string]$mode) {
+  $a = $p.a.Clone(); $a['Mode'] = $mode; $a[$(if ($p.dir) { $p.dir } else { 'Game' })] = $script:gdir
+  $global:LASTEXITCODE = 0
+  $t = @(& (Join-Path $partsDir $p.kit) @a *>&1 | ForEach-Object { "$_" })
+  return @{ code=$LASTEXITCODE; text=$t }
+}
+function Why($r) {
+  # 멈춘 까닭: 멈춤/오류/ERROR 줄, 없으면 마지막 줄
+  $x = @($r.text | Where-Object { $_ -match '^(멈춤|오류|ERROR|Error)' } | Select-Object -First 1)
+  if (-not $x) { $x = @($r.text | Where-Object { $_ } | Select-Object -Last 1) }
+  return ((([string]$x[0]) -replace '^(멈춤|오류|ERROR|Error)( \(unexpected\))?: *', '') -replace ' *(아무것도 바꾸지 않았습니다|Nothing changed)\.', '').TrimEnd(' ', '.')
+}
+function KitState($p) {
+  $miss = @(@($p.kit, $(if ($p.files) { Join-Path (Split-Path $p.kit -Parent) $p.files })) | Where-Object { $_ -and -not (Test-Path -LiteralPath (Join-Path $partsDir $_)) })
+  if ($miss.Count) { return "lock 패치 폴더에 parts\$($miss[0]) 가 없습니다. 묶음을 다시 받아 새 폴더에 풀어 주세요" }
+  $r = CallKit $p 'Status'
+  $s = @($r.text | Where-Object { $_ -like 'STATE *' })
+  if ($s.Count -eq 0) { return 'lock ' + (Why $r) }
+  if ($p.a.Id) {
+    $s = @($s | Where-Object { $_ -like "STATE $($p.a.Id) *" }); $w = $s[0].Split(' ')[2]
+    return $(switch ($w) { 'none' {'off'} 'on' {'on'} 'old' {'part'} default {"lock 게임에 다른 Scenario$($p.a.Id).dat 가 이미 있어 덮어쓰지 않습니다"} })
+  }
+  $s = $s[0].Substring(6)
+  if ($p.id -eq 'mj' -and $s -like 'lock *') { return "lock 무장패치가 아는 원본과 다른 파일이 있습니다: $($s.Substring(5)). parts\mj 폴더의 MujangPatch_Repair.bat 으로 고칠 수 있습니다" }
+  if ($s -eq 'lock other') { return 'lock 실행 파일의 그 자리에 다른 내용이 있어 손대지 않습니다' }
+  return $s
+}
+function Kind([string]$s) { return $s.Split(' ')[0] }
+function RunBase($a) {
+  # patch.ps1 을 부르고 그 결과 줄을 내 결과에 이어 붙인다. 도는 동안에는 patch.ps1 이 -Out 에 바로 적어서 창이 진행을 볼 수 있다
+  $o = $(if ($Out) { $Out } else { [System.IO.Path]::GetTempFileName() })
+  $msg = ''
+  try { & (Join-Path $here 'patch.ps1') -Game $script:gdir -Out $o @a *>&1 | Out-Host } catch { $msg = [string]$_ }
+  $r = @([System.IO.File]::ReadAllLines($o, [System.Text.Encoding]::UTF8)); if (-not $Out) { [System.IO.File]::Delete($o) }
+  $e = @($r | Where-Object { $_ -like 'ERROR *' })
+  if ($e.Count) { throw $e[0].Substring(6) }
+  if ($r -notcontains 'OK') { throw $(if ($msg) { $msg } else { '맵과 기본 기능을 넣는 중에 멈췄습니다. log_ 로 시작하는 파일을 봐 주세요.' }) }
+  return ,@($r | Where-Object { $_ -ne 'OK' })
+}
+function TurnPart($p, [bool]$on) {
+  $word = $(if ($on) { '넣는' } else { '빼는' })
+  Report "STEP $($p.n) $word 중$(if ($p.id -eq 'mj') { ' (1~3분 걸립니다)' })"
+  $r = CallKit $p $(if ($on) { 'On' } else { 'Off' })
+  $r.text | Out-Host
+  $st = Kind (KitState $p)
+  if ($r.code -ne 0 -or $st -ne $(if ($on) { 'on' } else { 'off' })) {
+    throw "«$($p.n)» $(if ($on) { '넣기' } else { '빼기' })를 마치지 못했습니다: $(Why $r) (앞서 끝난 것은 그대로 있습니다. 고친 뒤 다시 적용하면 이어서 합니다.)"
+  }
+  $script:st[$p.id] = $st
+}
+
+# ---- 게임 폴더와 지금 상태 ----
+$Game = $Game.Trim().Trim('"')
+if (-not $Game) { $Game = Split-Path $here -Parent }
+$script:gdir = $Game
+if (-not $Status) { try { Start-Transcript -Path (Join-Path $here ('log_all_' + (Get-Date -Format 'MMdd_HHmmss') + '.txt')) | Out-Null; $script:logOn = $true } catch {} }
+Report 'STEP 게임 파일을 확인하는 중'
+$base = RunBase @{ Status=$true }
+$jpOnly = $base -contains 'JPONLY'
+$baseCur = @{}; foreach ($l in $base) { if ($l -like 'OPT *') { $x = $l.Split([char[]]' ', 3); $baseCur[$x[1]] = $x[2] } }
+$script:st = @{}; $full = @{}
+if (-not $jpOnly) { foreach ($p in $parts) { $full[$p.id] = KitState $p; $script:st[$p.id] = Kind $full[$p.id] } }
+# 창에는 27번과 이벤트를 하나로 보여 준다
+function Joined() {
+  $a = $full['ev']; $b = $full['s27']
+  foreach ($x in $a, $b) { if ((Kind $x) -like 'lock*') { return $x } }
+  if ($a -eq $b) { return $a }; return 'part'
+}
+if ($Status) {
+  $lines.Clear()
+  foreach ($l in $base) {
+    # 대기만성도 이 창에서 끌 수 있으므로 그 때문에 잠긴 발탁은 풀어 보여 준다
+    if ($l -like 'OPT bt lockon*' -and $script:st['lb'] -notlike 'lock*') { $l = 'OPT bt on' }
+    if ($l -notlike 'STEP *') { Report $l }
+  }
+  if (-not $jpOnly) { foreach ($id in $partIds) { Report ("OPT $id " + $(if ($id -eq 's27') { Joined } else { $full[$id] })) } }
+  Finish ''
+}
+
+# ---- 무엇을 켤지 ----
+$pickList = @($Pick.ToLower().Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+$want = @{}
+foreach ($id in $partIds) {
+  $p = $byId[$id]
+  $want[$id] = (-not $Restore) -and (-not $jpOnly) -and (($pickList -contains $id) -or (($pickList -contains 'all') -and $id -ne 'bc') -or (($pickList -contains 'default') -and ($p.def -or $script:st[$id] -eq 'on')))
+}
+$want['ev'] = $want['s27']
+$basePick = @($pickList | Where-Object { $partIds -notcontains $_ }); if ($basePick.Count -eq 0) { $basePick = @('none') }
+if (-not $Restore -and -not $jpOnly) {
+  foreach ($p in $parts) {
+    if (-not $want[$p.id]) { continue }
+    # 추천대로·전부일 때 넣을 수 없는 것은 건너뛰고, 직접 고른 것이면 까닭을 말하고 멈춘다
+    if ($script:st[$p.id] -eq 'lock') {
+      if ($pickList -contains $p.id -or ($p.with -and $pickList -contains $p.with)) { throw "«$($p.n)»은 넣을 수 없습니다: $($full[$p.id].Substring(5)). 아무것도 바꾸지 않았습니다." }
+      $want[$p.id] = $false; if ($p.with) { $want[$p.with] = $false }; Write-Host "건너뜀 $($p.n): $($full[$p.id].Substring(5))" -ForegroundColor Yellow
+    }
+  }
+  foreach ($p in $parts) {
+    if (-not $want[$p.id]) { continue }
+    if ($p.not -and $want[$p.not]) { throw "«$($p.n)»와 «$($byId[$p.not].n)»는 함께 켤 수 없습니다. 하나만 골라 주세요. 아무것도 바꾸지 않았습니다." }
+    foreach ($nd in $p.need) {
+      $has = $(if ($byId[$nd]) { $want[$nd] } else { ($basePick -contains $nd) -or ($basePick -contains 'default') -or ($basePick -contains 'all') })
+      if ($has) { continue }
+      $nn = $(if ($nd -eq 'bt') { '발탁무장 랜덤 특기·전법' } else { $byId[$nd].n })
+      if ($pickList -contains $p.id -or ($p.with -and $pickList -contains $p.with)) { throw "«$($p.n)»에는 «$nn»이 먼저 필요합니다. 함께 골라 주세요. 아무것도 바꾸지 않았습니다." }
+      $want[$p.id] = $false; Write-Host "건너뜀 $($p.n): $nn 이 없음" -ForegroundColor Yellow
+    }
+  }
+  if ($want['lb'] -and $baseCur['bt'] -like 'lock *') { throw "«대기만성 발탁무장»은 이 패치에 든 발탁 랜덤(쉬움) 위에서만 돕니다. $($baseCur['bt'].Substring(5)). 아무것도 바꾸지 않았습니다." }
+  foreach ($p in $parts) {
+    if (-not $want[$p.id] -or $script:st[$p.id] -eq 'on' -or -not $p.needGB) { continue }
+    $free = $null; try { $free = (New-Object System.IO.DriveInfo ([System.IO.Path]::GetPathRoot($gdir))).AvailableFreeSpace } catch {}
+    $gb = $p.needGB + $(if (($base -join "`n") -match 'BASE on') { 0 } else { 0.8 })
+    if ($null -ne $free -and $free -lt $gb * 1GB) { throw "게임이 있는 드라이브의 빈 공간이 모자랍니다. $gb GB 넘게 비워 주세요. 아무것도 바꾸지 않았습니다." }
+  }
+}
+# 다른 폴더에서 켠 것은 여기서 끌 수 없다: 빼야 하는데 뺄 수 없으면 쓰기 전에 멈춘다
+foreach ($p in $parts) { if (-not $jpOnly -and $script:st[$p.id] -eq 'lockon' -and -not $want[$p.id]) { throw "«$($p.n)»: $($full[$p.id].Substring(7)). 아무것도 바꾸지 않았습니다." } }
+
+# ---- 빼기 (반대 순서) → 맵과 기본 기능 → 넣기 ----
+if (-not $jpOnly) {
+  # 이벤트와 일기토는 둘 다 실행 파일 끝에 구역을 덧붙인다. 일기토가 바뀔 때는 뒤에 붙은 이벤트를 잠시 뺐다가 다시 넣어야 구역이 깨끗이 정리된다
+  $drWant = (-not $Restore) -and (($basePick -contains 'dr') -or ($basePick -contains 'all') -or (($basePick -contains 'default') -and $baseCur['dr'] -eq 'on'))
+  $cycleEv = $script:st['ev'] -eq 'on' -and ($drWant -ne ($baseCur['dr'] -eq 'on')) -and $baseCur['dr'] -notlike 'lock*'
+  $rev = @($parts); [array]::Reverse($rev)
+  foreach ($p in $rev) {
+    $s = $script:st[$p.id]
+    if (($s -eq 'on' -or $s -eq 'part') -and ((-not $want[$p.id]) -or ($p.id -eq 'ev' -and $cycleEv))) { TurnPart $p $false }
+  }
+}
+$lines.Clear()
+if ($Restore) { [void](RunBase @{ Restore=$true }) } else { [void](RunBase @{ Pick=($basePick -join ',') }) }
+if (-not $jpOnly) { foreach ($p in $parts) { if ($want[$p.id] -and $script:st[$p.id] -ne 'on' -and $script:st[$p.id] -ne 'lockon') { TurnPart $p $true } } }
+Write-Host $(if ($Restore) { '전부 되돌렸습니다.' } else { '모두 마쳤습니다.' }) -ForegroundColor Green
+Finish ''
