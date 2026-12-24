@@ -117,9 +117,8 @@ gr_body:
   cmp ecx,4
   jl .ld
   push edx
-  lea esi,[esp+4]
-  call lb_type
-  mov ecx,edx              ; ecx = hash
+  call rec_type
+  mov ecx,edx              ; ecx = k0 (이 무장의 숨은 특기)
   pop edx
   test eax,eax
   jz .out
@@ -155,11 +154,7 @@ gr_body:
   mov esi,eax
   jmp .mx
 .mxe:
-  mov eax,ecx
-  shr eax,16
-  xor edx,edx
-  mov ecx,20
-  div ecx                   ; edx = k0 (이 무장의 숨은 특기)
+  mov edx,ecx               ; edx = k0 (이 무장의 숨은 특기)
   movsx eax,byte [ebx+esi+0xF4]   ; g
   cmp eax,8
   jl .cross
@@ -220,11 +215,15 @@ gr_body:
   ret
 
 ; ==== v1.1 표식 ====
-ORG_BIO equ 0x573A50          ; 열전 글을 돌려주는 원래 함수(cdecl, 무장)
-HDR_RET equ 0x72D8B9          ; 무장정보 이름 줄을 만든 뒤 돌아갈 곳
-BUF     equ 0x37561F00        ; 열전 글을 짓는 칸(0x100 바이트, 파일에는 0)
+ORG_COST equ 0x56EA10         ; 무장 → "cost N" 글(원래는 읽는 법 칸). cdecl
+SPRINTF equ 0x548590          ; 게임의 글 짓기(ecx = 0x3736058). 돌려가며 쓰는 0x100 바이트 칸에 지어 준다
+STRPOOL equ 0x3736058
+FMT_SS  equ 0x1E20A70         ; "%s%s"
+WRAP    equ 0x64D100          ; 글을 창 너비에 맞춰 줄로 나누는 함수. ecx = 나눈 결과, cdecl(글, 너비, 줄 수)
+HDR_RET equ 0x72D8B9          ; 작은 무장 카드의 이름 줄을 만든 뒤 돌아갈 곳
+WIN_OFF equ 0x60A4            ; 무장정보 창에서 지금 보는 무장이 든 자리
 
-; officer_type: esi = 무장 → eax = 종류 0..3, edx = hash, ebx = 기록. 나머지 레지스터 보존
+; officer_type: esi = 무장 → eax = 종류 0..3, edx = 숨은 특기 k0, ebx = 기록. 나머지 레지스터 보존
 officer_type:
   xor eax,eax
   test esi,esi
@@ -241,8 +240,36 @@ officer_type:
   xor eax,eax
 .r: ret
 .in:
-  push esi
+  jmp rec_type
+
+; ==== v1.2 종류 붙박기 ====
+; 수행·코스트 뽑기·능력 편집은 기본 능력(+0x44~47)을 바꾼다. 그때마다 종류를 다시 셈하면 대기만성이 사라지거나
+; 다른 종류로 바뀌므로, 발탁한 순간의 종류를 무장 기록 +0xF0 의 비트 16~29 에 적어 두고 그것만 쓴다.
+; 이 비트는 게임이 읽지도 고치지도 않고(기록을 옮길 때 함께 베끼기만 함) 세이브에 그대로 남는다.
+;   비트 16~17 종류 0..3 / 18~22 숨은 특기 0..19 / 23~29 표시 0x55 (이것이 없으면 아직 안 적힌 무장)
+MARK equ 0x55
+
+; rec_type: ebx = 기록 → eax = 종류 0..3, edx = 숨은 특기. 안 적힌 무장이면 지금 능력으로 셈해 적는다
+rec_type:
+  mov eax,[ebx+0xF0]
+  shr eax,16
+  and eax,0x3FFF
+  mov edx,eax
+  shr edx,7
+  cmp edx,MARK
+  jne freeze
+  mov edx,eax
+  shr edx,2
+  and edx,31
+  cmp edx,20
+  jae freeze
+  and eax,3
+  ret
+
+; freeze: ebx = 기록 → 지금 기본 능력으로 종류를 셈해 기록에 적는다. 돌려주는 값은 rec_type 과 같음
+freeze:
   push ecx
+  push esi
   sub esp,16
   xor ecx,ecx
 .ld:
@@ -254,11 +281,43 @@ officer_type:
   mov esi,esp
   call lb_type
   add esp,16
-  pop ecx
+  mov esi,eax                 ; esi = 종류
+  mov eax,edx
+  shr eax,16
+  xor edx,edx
+  mov ecx,20
+  div ecx                     ; edx = 숨은 특기 = (hash>>16) % 20
+  lea ecx,[esi+edx*4+(MARK<<7)]
+  shl ecx,16
+  mov eax,[ebx+0xF0]
+  and eax,0xC000FFFF
+  or eax,ecx
+  mov [ebx+0xF0],eax
+  mov eax,esi
   pop esi
+  pop ecx
   ret
 
-; 이름 줄: 0x37168B96 의 push 0x72D8B9 / ret 가 여기로 온다. eax = "이름 cost N", [esp] = 무장
+; 발탁한 무장의 기록을 다 채운 끝(0x408082)에서 불린다. esi = 무장. 원래 하던 일(+0xF0 워드 0)도 여기서 한다.
+; 같은 칸에 있던 앞사람의 표시가 남아 있을 수 있어 늘 새로 적는다.
+hire:
+  mov edx,[esi+4]
+  mov word [edx+0xF0],0
+  push ebx
+  mov ebx,edx
+  mov eax,[ebx]
+  shl eax,20
+  sar eax,20
+  sub eax,750
+  cmp eax,strict dword 785-750
+  ja .x
+  call freeze
+.x:
+  pop ebx
+  xor eax,eax
+  ret
+
+; 작은 무장 카드(마우스를 올리면 뜨는 것)의 이름 줄: 0x37168B96 의 push 0x72D8B9 / ret 가 여기로 온다. eax = "이름 cost N", [esp] = 무장
 hdr:
   pushad                      ; [esp+28] = eax, [esp+32] = 무장
   mov esi,[esp+32]
@@ -287,48 +346,93 @@ copy:
   dec edi
   ret
 
-; 열전 글: 0x628BF4 의 call 0x573A50 자리에서 불린다. [esp+4] = 무장
+; 무장정보 창의 이름 줄: call 0x56EA10 네 곳(0x629894 등)이 여기로 온다. [esp+4] = 무장
+; "cost N" 뒤에 종류를 붙인 글을 돌려준다. 부른 쪽은 받은 글을 38바이트까지 바로 베껴 간다.
+; 원래 함수는 eax 만 바꾸고, 부르는 쪽(0x40FDF1)이 ecx·edx 가 그대로인 것에 기대므로 모두 보존한다.
+cost:
+  push ecx
+  push edx
+  push esi
+  push ebx
+  mov esi,[esp+20]
+  push esi
+  call ORG_COST
+  mov [esp],eax               ; 원래 글
+  call officer_type
+  pop ecx
+  test eax,eax
+  jz .o
+  push dword [mtab-4+eax*4]
+  push ecx
+  push FMT_SS
+  mov ecx,STRPOOL
+  call SPRINTF
+  add esp,12
+  jmp .r
+.o:
+  mov eax,ecx
+.r:
+  pop ebx
+  pop esi
+  pop edx
+  pop ecx
+  ret
+
+; 무장정보 창의 열전: call 0x64D100(0x628C04) 자리에서 불린다. [esp+4] = 열전 글, ecx = 결과, ebx = 창
+; 발탁 무장은 수행을 마치면 게임이 열전을 지어 준다. 그 글이 있으면 앞에 두 줄만 붙이고, 없으면 자세한 설명을 쓴다.
+%define TXT ebp+8
+%define OUT ebp-16
+%define TYP ebp-20
 bio:
-  push dword [esp+4]
-  call ORG_BIO
-  add esp,4
+  push ebp
+  mov ebp,esp
   push ebx
   push esi
   push edi
-  push ebp
-  mov ebp,eax                 ; 원래 글
-  test eax,eax
-  jz .mine
-.b: cmp byte [eax],0
-  je .mine
-  cmp byte [eax],0x20
-  ja .orig                    ; 원래 글이 있으면 그대로 둔다
-  inc eax
-  jmp .b
-.mine:
-  mov esi,[esp+20]
-  call officer_type
-  test eax,eax
-  jz .orig
-  mov ebp,eax                 ; ebp = 종류, ebx = 기록
-  push edx                    ; hash
+  push ecx                    ; [OUT]
   cld
-  mov edi,BUF
-  mov esi,[ttab-4+ebp*4]
+  mov esi,[ebx+WIN_OFF]
+  call officer_type           ; eax = 종류, edx = 숨은 특기, ebx = 기록
+  mov ecx,[TXT]
+  test eax,eax
+  jz .wrap
+  push eax                    ; [TYP]
+  sub esp,0x600
+  mov edi,esp
+  mov esi,[ttab-4+eax*4]
   call copy
-  mov esi,c15
-  cmp ebp,2
-  jne .cp
-  mov esi,c10
+  mov esi,[TXT]               ; 원래 글의 앞 빈칸·빈 줄은 건너뛴다
+  test esi,esi
+  jz .full
+.b:
+  cmp byte [esi],0
+  je .full
+  cmp byte [esi],0x20
+  ja .short
+  inc esi
+  jmp .b
+.short:
+  call stats
+  mov al,10
+  stosb
+  mov ecx,0x3E9               ; 게임이 짓는 열전의 가장 긴 길이
 .cp:
+  lodsb
+  stosb
+  test al,al
+  jz .go
+  loop .cp
+  mov byte [edi],0
+  jmp .go
+.full:
+  mov esi,c15
+  cmp dword [TYP],2
+  jne .c
+  mov esi,c10
+.c:
   call copy
-  pop eax                     ; hash
-  cmp ebp,1
+  cmp dword [TYP],1
   je .nosk
-  shr eax,16                  ; 숨은 특기 k0 = (hash>>16) % 20
-  xor edx,edx
-  mov ecx,20
-  div ecx
   push edx
   xor edx,edx                 ; 가장 높은 기본 능력(같으면 앞의 것)
   xor ecx,ecx
@@ -354,6 +458,26 @@ bio:
 .nosk:
   mov esi,now
   call copy
+  call stats
+.go:
+  mov ecx,esp
+.wrap:
+  push dword [ebp+16]
+  push dword [ebp+12]
+  push ecx
+  mov ecx,[OUT]
+  call WRAP
+  lea esp,[ebp-12]
+  pop edi
+  pop esi
+  pop ebx
+  pop ebp
+  ret
+
+; stats: ebx = 기록. "통솔 +0  무력 +6 …" 을 edi 에 이어 쓴다. eax·ecx·edx 는 버림, esi 보존
+stats:
+  push esi
+  push ebp
   xor ebp,ebp
 .st:
   mov esi,[stab+ebp*4]
@@ -385,13 +509,8 @@ bio:
   inc ebp
   cmp ebp,4
   jl .st
-  mov ebp,BUF
-.orig:
-  mov eax,ebp
   pop ebp
-  pop edi
   pop esi
-  pop ebx
   ret
 
 align 4, db 0
@@ -399,4 +518,4 @@ mtab: dd m1,m2,m3
 ttab: dd t1,t2,t3
 stab: dd s0,s1,s2,s3
 %include "marker_text.inc"
-     times (0x700-($-$$)) db 0   ; 0x700 을 넘으면 여기서 조립이 멈춘다(글 짓는 칸 보호)
+     times (0x700-($-$$)) db 0   ; 0x700 을 넘으면 여기서 조립이 멈춘다

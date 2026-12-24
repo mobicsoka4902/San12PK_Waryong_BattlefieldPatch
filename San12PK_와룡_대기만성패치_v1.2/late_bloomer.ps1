@@ -1,10 +1,11 @@
-﻿# 삼국지12 PK 와룡패치(CostModZ) 대기만성 패치 v1.1 — 켜기 / 끄기
+﻿# 삼국지12 PK 와룡패치(CostModZ) 대기만성 패치 v1.2 — 켜기 / 끄기
 #   전장패치(v0.1.3 이상)의 적용.bat 으로 발탁 랜덤 패치(v1.6.9)가 들어 있어야 켤 수 있습니다.
-#   LateBloomer_On.bat  : 켜기 (exe 8곳 + 빈 자리 코드, 메시지 S12MSG02 끝에 문구 15개 추가). 원본은 이 폴더 backup 에 보관
+#   LateBloomer_On.bat  : 켜기 (exe 13곳 + 빈 자리 코드, 메시지 S12MSG02 끝에 문구 15개 추가). 원본은 이 폴더 backup 에 보관
 #   LateBloomer_Off.bat : 끄기 (바꾼 곳만 원래 바이트로 되돌림)
 #   발탁 무장(무장 칸 750~785번) 중 30%가 대기만성. 역사 무장 칸(무장패치로 추가한 무장 포함)은 건드리지 않음. 능력형·둘 다: 경험 성장 한 번 +2, 상한 +15 / 특기형: +1, 상한 +10
 #   특기형·둘 다: 가장 높은 능력의 성장분이 +8에 닿으면 숨은 특기 하나 각성(경험·진정 해결 모두). 선택창 평가 문구가 대기만성용으로 바뀜.
 #   무장정보 창: 이름 줄의 cost 옆에 능력형 / 특기형 / 능력+특기, 열전 탭의 빈 칸에 설명과 지금까지 자란 값.
+#   종류는 발탁할 때 정해 무장 기록에 적어 둠(수행·코스트 뽑기·능력 편집으로 기본 능력이 바뀌어도 그대로).
 param([ValidateSet('on','off')][string]$Mode = 'on', [string]$Game = '')
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot; if (-not $here) { $here = Split-Path -Parent $MyInvocation.MyCommand.Path }
@@ -34,7 +35,10 @@ function Same([byte[]]$d, [int]$off, [byte[]]$b) { for ($i = 0; $i -lt $b.Length
 
 # ---- exe 자리 ----
 $CAVE_OFF = 0x1F5F800; $CAVE_LEN = 0x800
-$CAVE_SHA = '2C33A2EF8AC5A918A2AB543AABF51CD74CA562165CDEFACC3B9BFD1121F8D2C8'
+$CAVE_SHA = 'FBA132359D1FED281D0328C64F0BF1AA39EA898A021862C6764C10A38ED040A8'
+# o = 원래 바이트, n = 이 판, v11 = v1.1 이 켜져 있을 때의 바이트(v1.1 부터 있던 표식 자리만), v12 = 이 판에서 더한 자리
+#   0x227FF4(열전)는 v1.1 이 쓰던 자리. 이 판은 원래대로 두고 0x228004 를 쓴다(그래서 o 와 n 이 같음)
+#   0x7482 발탁한 순간 종류 적기 / 0x228C94 무장정보, 0x289F6B 무장 명감, 0xF1F1·0x1D0EF3 그 밖의 무장 창의 이름 줄 / 0x228004 무장정보 열전
 $sites = @(
   @{ off = 0x95BF;   o = 'B86B2B0000';               n = 'E83C761537' },
   @{ off = 0x9615;   o = 'B86C2B0000';               n = 'E8F0751537' },
@@ -42,8 +46,14 @@ $sites = @(
   @{ off = 0x96BB;   o = 'B86E2B0000';               n = 'E85E751537' },
   @{ off = 0x96EA;   o = 'B86F2B0000';               n = 'E839751537' },
   @{ off = 0x1AE5CD; o = '89B5A8FBFFFF89B5B4FBFFFF'; n = 'E85D26FB3690909090909090' },
-  @{ off = 0x227FF4; o = 'E857AEF4FF';               n = 'E8C28EF336'; v11 = $true },
-  @{ off = 0x1B66B96; o = '68B9D87200';              n = '687F1A5637'; v11 = $true }
+  @{ off = 0x227FF4; o = 'E857AEF4FF';               n = 'E857AEF4FF'; v11 = 'E8C28EF336' },
+  @{ off = 0x1B66B96; o = '68B9D87200';              n = '68F51A5637'; v11 = '687F1A5637' },
+  @{ off = 0x7482;     o = '8B560433C0668982F0000000'; n = 'E8429A153790909090909090'; v12 = $true },
+  @{ off = 0x228C94;   o = 'E87751F4FF'; n = 'E89882F336'; v12 = $true },
+  @{ off = 0x289F6B;   o = 'E8A03EEEFF'; n = 'E8C16FED36'; v12 = $true },
+  @{ off = 0xF1F1;     o = 'E81AEC1500'; n = 'E83B1D1537'; v12 = $true },
+  @{ off = 0x1D0EF3;   o = 'E818CFF9FF'; n = 'E83900F936'; v12 = $true },
+  @{ off = 0x228004;   o = 'E8F7440200'; n = 'E8668FF336'; v12 = $true }
 )
 $caveFile = Join-Path $data 'lb_cave.bin'
 if (-not (Test-Path -LiteralPath $caveFile)) { throw "data\lb_cave.bin 이 없습니다." }
@@ -53,6 +63,7 @@ $caveNew = New-Object 'byte[]' $CAVE_LEN; [Array]::Copy($cave, $caveNew, $cave.L
 $caveZero = New-Object 'byte[]' $CAVE_LEN
 # 예전 판의 코드(빈 자리 0x800 바이트 전체의 SHA256). 켜져 있으면 알아보고 이 판으로 바꾸거나 끈다.
 $oldCaves = @{
+  'D65512A9DFF150FD51751C07AC2E84F7E882C6395F42831211F1115B4DE8B42A' = 'v11'    # 대기만성 패치 v1.1
   '0CD493305834EA0B9BB08355409B7E22757BDB533AD699BB8D3BFA8E712853C4' = 'v101'   # 대기만성 패치 v1.0.1
   '9E853C70E6196696CA9E12367C8B003607D5ACA165E7F2C9AB62E7EF7588988F' = 'v10'    # 대기만성 패치 v1.0
   'E1D51A3AA5ED87470CD1E2BEEC368F67AA3091065F64E1FFD9038EA3F8C9F3A7' = 'v013'   # 전장패치 v0.1.3 에 들어 있던 대기만성
@@ -60,17 +71,21 @@ $oldCaves = @{
 
 function ExeState([byte[]]$d) {
   if ($d.Length -lt ($CAVE_OFF + $CAVE_LEN)) { return 'other' }
-  $no = 0; $nn = 0; $mo = 0; $mn = 0   # n* = 예전 판부터 있던 자리, m* = v1.1 에서 더한 표식 자리
-  foreach ($s in $sites) {
-    if (Same $d $s.off (Hx $s.o)) { if ($s.v11) { $mo++ } else { $no++ } }
-    elseif (Same $d $s.off (Hx $s.n)) { if ($s.v11) { $mn++ } else { $nn++ } }
-  }
-  $m = @($sites | Where-Object { $_.v11 }).Count; $n = $sites.Count - $m
-  if ($no -eq $n -and $mo -eq $m -and (Same $d $CAVE_OFF $caveZero)) { return 'off' }
-  if ($nn -eq $n -and $mn -eq $m -and (Same $d $CAVE_OFF $caveNew)) { return 'on' }
-  if ($nn -eq $n -and $mo -eq $m) {
-    $reg = New-Object 'byte[]' $CAVE_LEN; [Array]::Copy($d, $CAVE_OFF, $reg, 0, $CAVE_LEN)
-    $old = $oldCaves[(ShaB $reg)]; if ($old) { return $old }   # 예전 판의 대기만성이 켜져 있음
+  $all = $sites.Count; $no = 0; $nn = 0
+  foreach ($s in $sites) { if (Same $d $s.off (Hx $s.o)) { $no++ }; if (Same $d $s.off (Hx $s.n)) { $nn++ } }
+  if ($no -eq $all -and (Same $d $CAVE_OFF $caveZero)) { return 'off' }
+  if ($nn -eq $all -and (Same $d $CAVE_OFF $caveNew)) { return 'on' }
+  # 예전 판: 처음부터 있던 6곳은 이 판과 같고, v1.2 에서 더한 자리는 원래 바이트, 표식 자리는 v1.1 이면 v1.1 바이트 그 전이면 원래 바이트
+  $reg = New-Object 'byte[]' $CAVE_LEN; [Array]::Copy($d, $CAVE_OFF, $reg, 0, $CAVE_LEN)
+  $old = $oldCaves[(ShaB $reg)]
+  if ($old) {
+    foreach ($s in $sites) {
+      $want = $s.n
+      if ($s.v12) { $want = $s.o }
+      if ($s.v11) { if ($old -eq 'v11') { $want = $s.v11 } else { $want = $s.o } }
+      if (-not (Same $d $s.off (Hx $want))) { return 'other' }
+    }
+    return $old
   }
   return 'other'
 }
@@ -176,6 +191,7 @@ if ($Mode -eq 'on') {
     [Array]::Copy($caveNew, 0, $nd, $CAVE_OFF, $CAVE_LEN)
     if ((ExeState $nd) -ne 'on') { throw '조립한 exe 검사 실패' }
     SafeWrite $exe $nd (ShaB $nd)
+    if ($es -eq 'v11') { Write-Host '대기만성 v1.1 이 켜져 있어 이 판으로 바꿨습니다.' }
     if ($es -eq 'v101') { Write-Host '대기만성 v1.0.1 이 켜져 있어 이 판으로 바꿨습니다.' }
     if ($es -eq 'v10') { Write-Host '대기만성 v1.0 이 켜져 있어 이 판으로 바꿨습니다.' }
     if ($es -eq 'v013') { Write-Host '전장패치 v0.1.3 의 대기만성이 켜져 있어 이 판으로 바꿨습니다.' }
