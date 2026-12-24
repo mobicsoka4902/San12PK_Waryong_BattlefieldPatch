@@ -163,29 +163,37 @@ $lbBase.SetBounds((Px 12), ($ph - (Px 80)), ($pw - (Px 24)), (Px 72)); $lbBase.A
 $cover = New-Object System.Windows.Forms.PictureBox; $cover.SizeMode = 'Zoom'; $cover.Dock = 'Fill'; $cover.BackColor = [System.Drawing.Color]::FromArgb(16, 10, 17); $cover.Visible = $false; $pn.Controls.Add($cover); $cover.BringToFront()
 
 # 와룡패치가 없는 게임이면 오른쪽 칸을 덮는 «와룡패치 먼저 깔기». 원본 파일은 이용자가 받아 둔 것을 고른다
-# 숨어 있는 칸은 창이 저절로 크기를 맞춰 주지 않으므로, 보일 때마다 LayInstall 이 지금 폭에 맞춰 자리를 잡는다
-$ins = New-Object System.Windows.Forms.Panel; $insAt = New-Object System.Collections.ArrayList; $ins.BackColor = $pn.BackColor; $ins.Visible = $false; $pn.Controls.Add($ins)
-function InsPut($ctl, [int]$x, [int]$y, [int]$w, [int]$h) { [void]$insAt.Add(@($ctl, $x, $y, $w, $h)); $ins.Controls.Add($ctl) }   # x 나 w 가 음수면 오른쪽 끝에서 잰다
-function LayInstall() {
-  $ins.SetBounds(0, 0, $pn.ClientSize.Width, $pn.ClientSize.Height); $iw = $ins.Width
-  foreach ($a in $insAt) {
-    $x = $(if ($a[1] -lt 0) { $iw + (Px $a[1]) } else { Px $a[1] })
-    $a[0].SetBounds($x, (Px $a[2]), $(if ($a[3] -lt 0) { [Math]::Max((Px 60), $iw + (Px $a[3]) - $x) } else { Px $a[3] }), (Px $a[4]))
-  }
+# 숨어 있는 칸은 창이 저절로 크기를 맞춰 주지 않으므로, 보일 때마다 LayInstall 이 지금 폭에 맞춰 위에서부터 자리를 잡는다
+$ins = New-Object System.Windows.Forms.Panel; $ins.AutoScroll = $true; $ins.BackColor = $pn.BackColor; $ins.Visible = $false; $pn.Controls.Add($ins)
+function FlowInstall([int]$iw) {
+  $m = Px 12; $w = $iw - 2 * $m; $script:insY = Px 16
+  function Row($ctl, [int]$gap) { $h = $ctl.GetPreferredSize((New-Object System.Drawing.Size($w, 0))).Height + (Px 2); $ctl.SetBounds($m, $script:insY, $w, $h); $script:insY += $h + (Px $gap) }
+  Row $inTitle 8; Row $inText 12
+  $inFile.SetBounds($m, ($script:insY + (Px 3)), ($w - (Px 114)), (Px 26)); $inPick.SetBounds(($iw - $m - (Px 108)), $script:insY, (Px 108), (Px 32)); $script:insY += Px 46
+  $inCostL.SetBounds($m, $script:insY, (Px 160), (Px 26)); $inCost.SetBounds(($m + (Px 164)), $script:insY, [Math]::Min((Px 150), ($w - (Px 164))), (Px 26)); $script:insY += Px 31
+  Row $inNote 12; Row $inWb 2; Row $inWbN 14
+  $inGo.SetBounds($m, $script:insY, (Px 150), (Px 38)); $script:insY += Px 50
+  Row $inTail 8
 }
-$inTitle = New-Object System.Windows.Forms.Label; $inTitle.Font = $lbName.Font; $inTitle.Text = '와룡패치 먼저 깔기'; InsPut $inTitle 12 16 -12 30
+function LayInstall() {
+  $ins.AutoScrollPosition = New-Object System.Drawing.Point(0, 0)
+  $ins.SetBounds(0, 0, $pn.ClientSize.Width, $pn.ClientSize.Height)
+  FlowInstall $ins.Width
+  if ($script:insY -gt $ins.Height) { FlowInstall ($ins.Width - [System.Windows.Forms.SystemInformation]::VerticalScrollBarWidth) }
+}
+$inTitle = New-Object System.Windows.Forms.Label; $inTitle.Font = $lbName.Font; $inTitle.Text = '와룡패치 먼저 깔기'; $ins.Controls.Add($inTitle)
 $inText = New-Object System.Windows.Forms.Label
 $inText.Text = "이 게임에는 와룡패치가 없습니다. 덕왕패치는 와룡패치 위에 들어가므로 먼저 깔아야 합니다.`r`n`r`n1. «와룡특기 한방패치.zip»(1,243,546,808바이트)을 배포처에서 받아 주세요. 이 묶음에는 들어 있지 않습니다.`r`n2. 풀지 말고 아래에서 그 파일을 고른 뒤 «와룡패치 깔기»를 누르세요."
-InsPut $inText 12 54 -12 130
-$inFile = New-Object System.Windows.Forms.TextBox; $inFile.ReadOnly = $true; $inFile.BackColor = [System.Drawing.Color]::White; InsPut $inFile 12 192 -124 26
-$inPick = New-Object System.Windows.Forms.Button; $inPick.Text = '파일 고르기'; InsPut $inPick -120 188 108 32
-$inCostL = New-Object System.Windows.Forms.Label; $inCostL.Text = '와룡패치의 코스트 제한'; $inCostL.TextAlign = 'MiddleLeft'; InsPut $inCostL 12 236 160 26
-$inCost = New-Object System.Windows.Forms.ComboBox; $inCost.DropDownStyle = 'DropDownList'; foreach ($x in '최상급 25/50', '상급자 30/50', '중급자 35/70', '초심자 40/80', '무제한') { [void]$inCost.Items.Add($x) }; $inCost.SelectedIndex = 2; InsPut $inCost 176 236 150 26
-$inNote = New-Object System.Windows.Forms.Label; $inNote.ForeColor = $cGrey; $inNote.Text = '덕왕패치의 «COST 제한 4단계»를 켜면 새 게임을 시작할 때 다시 고릅니다.'; InsPut $inNote 12 268 -12 24
-$inWb = New-Object System.Windows.Forms.CheckBox; $inWb.Text = '무장 정보 창에 흰 사각형이 뜨는 문제 고치기'; InsPut $inWb 12 298 -12 28
-$inWbN = New-Object System.Windows.Forms.Label; $inWbN.ForeColor = $cGrey; $inWbN.Text = '와룡 특기 그림을 그리지 않게 합니다. 흰 사각형이 안 뜨면 켜지 않아도 됩니다.'; InsPut $inWbN 12 328 -12 24
-$inGo = New-Object System.Windows.Forms.Button; $inGo.Text = '와룡패치 깔기'; $inGo.Font = $fontB; $inGo.Enabled = $false; InsPut $inGo 12 368 150 38
-$inTail = New-Object System.Windows.Forms.Label; $inTail.ForeColor = $cGrey; $inTail.Text = "1~5분 걸리고, 디스크에 7GB쯤 비어 있어야 합니다. 바뀌는 파일은 게임 폴더의 _waryong_backup_ 폴더에 남겨 둡니다. 끝나면 이 창에서 이어서 덕왕패치를 넣으면 됩니다."; InsPut $inTail 12 418 -12 70
+$ins.Controls.Add($inText)
+$inFile = New-Object System.Windows.Forms.TextBox; $inFile.ReadOnly = $true; $inFile.BackColor = [System.Drawing.Color]::White; $ins.Controls.Add($inFile)
+$inPick = New-Object System.Windows.Forms.Button; $inPick.Text = '파일 고르기'; $ins.Controls.Add($inPick)
+$inCostL = New-Object System.Windows.Forms.Label; $inCostL.Text = '와룡패치의 코스트 제한'; $inCostL.TextAlign = 'MiddleLeft'; $ins.Controls.Add($inCostL)
+$inCost = New-Object System.Windows.Forms.ComboBox; $inCost.DropDownStyle = 'DropDownList'; foreach ($x in '최상급 25/50', '상급자 30/50', '중급자 35/70', '초심자 40/80', '무제한') { [void]$inCost.Items.Add($x) }; $inCost.SelectedIndex = 2; $ins.Controls.Add($inCost)
+$inNote = New-Object System.Windows.Forms.Label; $inNote.ForeColor = $cGrey; $inNote.Text = '덕왕패치의 «COST 제한 4단계»를 켜면 새 게임을 시작할 때 다시 고릅니다.'; $ins.Controls.Add($inNote)
+$inWb = New-Object System.Windows.Forms.CheckBox; $inWb.Text = '무장 정보 창의 흰 사각형 고치기'; $ins.Controls.Add($inWb)
+$inWbN = New-Object System.Windows.Forms.Label; $inWbN.ForeColor = $cGrey; $inWbN.Text = '와룡 특기 그림을 그리지 않게 합니다. 흰 사각형이 안 뜨면 켜지 않아도 됩니다.'; $ins.Controls.Add($inWbN)
+$inGo = New-Object System.Windows.Forms.Button; $inGo.Text = '와룡패치 깔기'; $inGo.Font = $fontB; $inGo.Enabled = $false; $ins.Controls.Add($inGo)
+$inTail = New-Object System.Windows.Forms.Label; $inTail.ForeColor = $cGrey; $inTail.Text = "1~5분 걸리고, 디스크에 7GB쯤 비어 있어야 합니다. 바뀌는 파일은 게임 폴더의 _waryong_backup_ 폴더에 남겨 둡니다. 끝나면 이 창에서 이어서 덕왕패치를 넣으면 됩니다."; $ins.Controls.Add($inTail)
 function ShowInstall() {
   $o = [System.IO.Path]::Combine($here, 'parts', 'wr', 'originals')
   if (-not $S.src) { try { if (@([System.IO.Directory]::GetFiles($o) | Where-Object { $_ -match '\.(zip|7z|rar)$' }).Count) { $S.src = $o } } catch {} }
@@ -402,7 +410,7 @@ function DoInstall() {
 $inGo.Add_Click({ DoInstall })
 $inPick.Add_Click({
   $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Title = '받아 둔 와룡특기 한방패치.zip 을 골라 주세요'; $d.Filter = '압축 파일|*.zip;*.7z;*.rar|모든 파일|*.*'
-  if ($d.ShowDialog($form) -eq 'OK') { $S.src = $d.FileName; ShowInstall }
+  if ($d.ShowDialog($form) -eq 'OK') { $S.src = $d.FileName; ShowInstall; $lbSum.ForeColor = $cInk; $lbSum.Text = '파일을 골랐습니다. «와룡패치 깔기»를 누르세요.' }
 })
 $gv.Add_CellClick({ param($src, $e)
   # 이미 골라져 있던 줄을 누르면 SelectionChanged 가 안 오므로 여기서도 설명으로 바꾼다
