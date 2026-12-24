@@ -75,7 +75,7 @@ function FindGame() {
 }
 
 # ---- 상태 ----
-$S = @{ gridErr=0; game=''; cur=@{}; on=@{}; lock=@{}; base='unknown'; jpOnly=$false; ready=$false; busy=$false; proc=$null; kind=''; out=''; count=0 }
+$S = @{ gridErr=0; view=''; game=''; cur=@{}; on=@{}; lock=@{}; base='unknown'; jpOnly=$false; ready=$false; busy=$false; proc=$null; kind=''; out=''; count=0 }
 
 # ---- 창 ----
 [System.Windows.Forms.Application]::EnableVisualStyles()
@@ -136,6 +136,9 @@ $lbBase = New-Object System.Windows.Forms.Label; $lbBase.ForeColor = $cGrey; $lb
 $lbBase.Text = "항상 들어가는 것: 진양 서쪽 관문, 출진 미리보기 튕김 수정, 전투 AI 수정`r`n일본판 San12PK.exe에는 고르기가 적용되지 않습니다. 대전맵 5곳만 들어갑니다."
 $lbBase.SetBounds((Px 12), ($ph - (Px 80)), ($pw - (Px 24)), (Px 72)); $lbBase.Anchor = 'Bottom,Left,Right'; $pn.Controls.Add($lbBase)
 
+# 첫 그림: 창을 열면 오른쪽 칸 전체를 덮고, 목록에서 항목을 누르면 사라진다. 칸 비율이 다르면 남는 자리는 그림 아래쪽의 어두운 색
+$cover = New-Object System.Windows.Forms.PictureBox; $cover.SizeMode = 'Zoom'; $cover.Dock = 'Fill'; $cover.BackColor = [System.Drawing.Color]::FromArgb(16, 10, 17); $cover.Visible = $false; $pn.Controls.Add($cover); $cover.BringToFront()
+
 $btDef = New-Object System.Windows.Forms.Button; $btDef.Text = '추천대로 고르기'; Put $btDef 16 ($H - 52) 128 36 'Bottom,Left'
 $btOff = New-Object System.Windows.Forms.Button; $btOff.Text = '전부 되돌리기'; Put $btOff 152 ($H - 52) 118 36 'Bottom,Left'
 $pb = New-Object System.Windows.Forms.ProgressBar; $pb.Style = 'Marquee'; $pb.MarqueeAnimationSpeed = 30; $pb.Visible = $false; Put $pb 282 ($H - 40) 120 12 'Bottom,Left'
@@ -143,21 +146,44 @@ $lbSum = New-Object System.Windows.Forms.Label; $lbSum.TextAlign = 'MiddleRight'
 $btGo = New-Object System.Windows.Forms.Button; $btGo.Text = '적용하기'; $btGo.Font = $fontB; $btGo.FlatStyle = 'Flat'; $btGo.FlatAppearance.BorderSize = 0; Put $btGo ($W - 140) ($H - 52) 124 36 'Bottom,Right'
 
 # ---- 보이기 ----
-function ShowDetail([string]$id) {
-  $o = $byId[$id]; $S.sel = $id
-  $f = [System.IO.Path]::Combine($here, 'images', "$id.jpg"); $old = $pic.Image; $pic.Image = $null; if ($old) { $old.Dispose() }
-  if ([System.IO.File]::Exists($f)) { $ms = New-Object System.IO.MemoryStream(,[System.IO.File]::ReadAllBytes($f)); $pic.Image = [System.Drawing.Image]::FromStream($ms) }
+# $S.view = 지금 오른쪽 칸에 보이는 것: 'first'(첫 그림), 'done'(적용 끝), 그 밖에는 항목 id
+function LoadPic([string]$name) {
+  # 그림이 없거나 깨졌으면 $null. 그림 때문에 적용을 못 하는 일이 없게 한다. (새 Bitmap 에 옮겨 그려서 끝까지 읽히는지 여기서 확인)
+  $ms = $null; $im = $null
+  try {
+    $ms = New-Object System.IO.MemoryStream(,[System.IO.File]::ReadAllBytes([System.IO.Path]::Combine($here, 'images', "$name.jpg")))
+    $im = [System.Drawing.Image]::FromStream($ms); return (New-Object System.Drawing.Bitmap($im))
+  } catch { return $null } finally { if ($im) { $im.Dispose() }; if ($ms) { $ms.Dispose() } }
+}
+function SetPic($box, $im) { $old = $box.Image; $box.Image = $im; if ($old) { $old.Dispose() } }
+function ShowRight($im, [string]$name, [string]$t) {
+  $cover.Visible = $false; SetPic $cover $null; SetPic $pic $im
   $pic.Visible = ($null -ne $pic.Image)
   # 그림은 지금 폭에 맞추되, 아래에 이름과 설명이 들어갈 자리(190)는 남긴다
   $pic.Height = [Math]::Max((Px 60), [Math]::Min([int]($pic.Width * 0.7225), $lbBase.Top - (Px 12) - (Px 190)))
   $y = $(if ($pic.Image) { $pic.Bottom + (Px 10) } else { Px 14 })
-  $lbName.SetBounds((Px 9), $y, ($pn.ClientSize.Width - (Px 20)), (Px 30)); $lbName.Text = $o.n
-  $t = $o.t; if ($S.lock[$id]) { $t = "지금은 바꿀 수 없습니다: $($S.lock[$id])`r`n`r`n$t" }
+  $lbName.SetBounds((Px 9), $y, ($pn.ClientSize.Width - (Px 20)), (Px 30)); $lbName.Text = $name
   $tbText.SetBounds((Px 12), ($y + (Px 36)), ($pn.ClientSize.Width - (Px 24)), [Math]::Max((Px 40), $lbBase.Top - $y - (Px 42))); $tbText.Text = $t
   # 설명이 칸보다 길 때만 굴림 막대
   $need = [System.Windows.Forms.TextRenderer]::MeasureText($t, $tbText.Font, (New-Object System.Drawing.Size(($tbText.Width - 8), 0)), 'WordBreak,TextBoxControl').Height
   $tbText.ScrollBars = $(if ($need -gt $tbText.Height) { 'Vertical' } else { 'None' })
 }
+function ShowDetail([string]$id) {
+  $o = $byId[$id]; $S.sel = $id; $S.view = $id
+  $t = $o.t; if ($S.lock[$id]) { $t = "지금은 바꿀 수 없습니다: $($S.lock[$id])`r`n`r`n$t" }
+  ShowRight (LoadPic $id) $o.n $t
+}
+function ShowFirst() {
+  # 첫 그림을 못 읽으면 $false (부르는 쪽이 첫 항목을 보여 줌)
+  $im = LoadPic 'first'; if (-not $im) { return $false }
+  SetPic $cover $im; $cover.Visible = $true; $cover.BringToFront(); $S.view = 'first'; return $true
+}
+function ShowDone() {
+  $im = LoadPic 'done'; if (-not $im) { return $false }
+  $S.view = 'done'; ShowRight $im '적용이 끝났습니다' "평소처럼 게임을 실행하세요.`r`n`r`n이 폴더의 backup 폴더는 되돌릴 때 필요하니 지우지 마세요."
+  $gv.ClearSelection(); return $true
+}
+function Redraw() { if ($S.view -eq 'done') { [void](ShowDone) } elseif ($S.view -ne 'first') { ShowDetail $S.sel } }
 function Changes() {
   # 지금 게임과 다른 것: @(이름, 넣기/빼기)
   $r = @()
@@ -215,6 +241,7 @@ function Toggle($id) {
 # ---- patch.ps1 부르기 (숨은 창에서 돌고, 결과는 파일로 받음) ----
 function Q([string]$s) { if ($s.EndsWith('\')) { $s += '\' }; '"' + $s + '"' }
 function StartJob([string]$kind, [string]$extra) {
+  if ($S.view -eq 'done') { ShowDetail $S.sel }   # 다시 적용하거나 되돌리는 동안 «끝났습니다»가 남아 있지 않게
   $S.kind = $kind; $S.busy = $true; $S.out = [System.IO.Path]::GetTempFileName()
   $psi = New-Object System.Diagnostics.ProcessStartInfo
   $psi.FileName = [System.IO.Path]::Combine($PSHOME, 'powershell.exe')
@@ -267,9 +294,9 @@ function FinishJob() {
     $c = $S.cur[$o.id]
     $S.on[$o.id] = [bool]$(if ($S.jpOnly) { $false } elseif ($S.lock[$o.id]) { $c -eq 'on' } elseif ($S.base -eq 'off') { $o.def } else { $c -eq 'on' -or $c -eq 'part' })
   }
-  $S.ready = $true; $S.busy = $false; Refresh-View; ShowDetail $S.sel
+  $S.ready = $true; $S.busy = $false; Refresh-View; Redraw
   switch ($S.after) {
-    'apply'   { $lbSum.ForeColor = $cIn; $lbSum.Text = '적용이 끝났습니다. 평소처럼 게임을 실행하세요.'; Say "적용이 끝났습니다.`n평소처럼 게임을 실행하세요.`n`n이 폴더의 backup 폴더는 되돌릴 때 필요하니 지우지 마세요." 'Information' }
+    'apply'   { $lbSum.ForeColor = $cIn; $lbSum.Text = '적용이 끝났습니다. 평소처럼 게임을 실행하세요.'; if (-not (ShowDone)) { Say "적용이 끝났습니다.`n평소처럼 게임을 실행하세요.`n`n이 폴더의 backup 폴더는 되돌릴 때 필요하니 지우지 마세요." 'Information' } }
     'restore' { $lbSum.ForeColor = $cIn; $lbSum.Text = '전부 되돌렸습니다.'; Say '전부 되돌렸습니다. 게임이 이 패치를 넣기 전 상태로 돌아갔습니다.' 'Information' }
     'failed'  { $S.kind = 'apply'; Fail $S.failed }
   }
@@ -291,7 +318,10 @@ function DoRestore() {
   if (Ask "이 패치가 바꾼 것을 전부 되돌릴까요?`n`n맵과 기능이 모두 빠지고, 항상 들어가는 것도 함께 빠집니다.") { StartJob 'restore' '-Restore' }
 }
 
-$gv.Add_CellClick({ param($src, $e) if ($e.RowIndex -ge 0 -and $e.ColumnIndex -eq 0) { Toggle $gv.Rows[$e.RowIndex].Tag } })
+$gv.Add_CellClick({ param($src, $e)
+  # 이미 골라져 있던 줄을 누르면 SelectionChanged 가 안 오므로 여기서도 설명으로 바꾼다
+  if ($e.RowIndex -ge 0) { $id = $gv.Rows[$e.RowIndex].Tag; if ($id -and $S.view -ne $id) { ShowDetail $id } }
+  if ($e.RowIndex -ge 0 -and $e.ColumnIndex -eq 0) { Toggle $gv.Rows[$e.RowIndex].Tag } })
 $gv.Add_CellDoubleClick({ param($src, $e) if ($e.RowIndex -ge 0 -and $e.ColumnIndex -gt 0) { Toggle $gv.Rows[$e.RowIndex].Tag } })
 $gv.Add_KeyDown({ param($src, $e) if ($e.KeyCode -eq 'Space' -and $gv.CurrentRow) { $e.Handled = $true; Toggle $gv.CurrentRow.Tag } })
 $gv.Add_SelectionChanged({ if ($S.shown -and $gv.SelectedRows.Count -gt 0 -and $gv.SelectedRows[0].Tag) { ShowDetail $gv.SelectedRows[0].Tag } })
@@ -309,7 +339,9 @@ $btGame.Add_Click({
   }
 })
 $form.Add_FormClosing({ param($src, $e) if ($S.busy -and $S.kind -ne 'status') { $e.Cancel = $true; Say '게임 파일을 바꾸는 중입니다. 끝날 때까지 기다려 주세요.' 'Information' } })
-$form.Add_Resize({ if ($S.shown -and $S.sel) { ShowDetail $S.sel } })
-$form.Add_Shown({ $S.shown = $true; $form.Activate(); $gv.CurrentCell = $rowOf['jt'].Cells[1]; if (-not $S.game) { $S.game = FindGame }; LoadStatus '' })
-$S.sel = 'jt'; Refresh-View; ShowDetail 'jt'
+$form.Add_Resize({ if ($S.shown -and $S.sel) { Redraw } })
+$form.Add_Shown({
+  $form.Activate(); $gv.CurrentCell = $rowOf['jt'].Cells[1]; if ($S.view -eq 'first') { $gv.ClearSelection() }; $S.shown = $true
+  if (-not $S.game) { $S.game = FindGame }; LoadStatus '' })
+$S.sel = 'jt'; Refresh-View; if (-not (ShowFirst)) { ShowDetail 'jt' }
 if (-not $NoShow) { [System.Windows.Forms.Application]::Run($form) }
