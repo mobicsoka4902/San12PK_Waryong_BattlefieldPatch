@@ -1,5 +1,5 @@
 ﻿# 삼국지12 PK 와룡패치(CostModZ) 대기만성 패치 v1.2 — 켜기 / 끄기
-#   전장패치(v0.1.3 이상)의 적용.bat 으로 발탁 랜덤 패치(v1.6.9)가 들어 있어야 켤 수 있습니다.
+#   덕왕패치(v1.0.0 이상, 옛 이름 전장패치)나 전장패치 v0.1.3 의 적용.bat 으로 발탁 랜덤 패치(v1.6.9)가 들어 있어야 켤 수 있습니다.
 #   LateBloomer_On.bat  : 켜기 (exe 13곳 + 빈 자리 코드, 메시지 S12MSG02 끝에 문구 15개 추가). 원본은 이 폴더 backup 에 보관
 #   LateBloomer_Off.bat : 끄기 (바꾼 곳만 원래 바이트로 되돌림)
 #   발탁 무장(무장 칸 750~785번) 중 30%가 대기만성. 역사 무장 칸(무장패치로 추가한 무장 포함)은 건드리지 않음. 능력형·둘 다: 경험 성장 한 번 +2, 상한 +15 / 특기형: +1, 상한 +10
@@ -179,8 +179,8 @@ if ($Mode -eq 'on') {
   $BT_OFF = 32899072; $BT_LEN = 16384; $BT_SHA = '8F7D761113F7FCEB96E4D5DBCCAA7C6337739E933104BABBAA67E77DB458C263'
   if ($ed.Length -lt ($BT_OFF + $BT_LEN)) { throw '지원하지 않는 exe 입니다(길이가 다름). 손대지 않았습니다.' }
   $bt = New-Object 'byte[]' $BT_LEN; [Array]::Copy($ed, $BT_OFF, $bt, 0, $BT_LEN)
-  if (Same $bt 0 (New-Object 'byte[]' $BT_LEN)) { throw '발탁 랜덤 패치가 들어 있지 않습니다. 전장패치의 적용.bat 을 먼저 실행한 뒤 다시 켜 주세요. 손대지 않았습니다.' }
-  if ((ShaB $bt) -ne $BT_SHA) { throw '발탁 랜덤 패치가 전장패치에 든 것(v1.6.9, 특기+전법 랜덤)과 다릅니다. 그 상태에서는 확인하지 못해 켜지 않습니다. 손대지 않았습니다.' }
+  if (Same $bt 0 (New-Object 'byte[]' $BT_LEN)) { throw '발탁 랜덤 패치가 들어 있지 않습니다. 덕왕패치(옛 이름 전장패치)의 적용.bat 을 먼저 실행한 뒤 다시 켜 주세요. 손대지 않았습니다.' }
+  if ((ShaB $bt) -ne $BT_SHA) { throw '발탁 랜덤 패치가 덕왕패치(옛 이름 전장패치)에 든 것(v1.6.9, 특기+전법 랜덤)과 다릅니다. 그 상태에서는 확인하지 못해 켜지 않습니다. 손대지 않았습니다.' }
   if (-not (Test-Path -LiteralPath $bak)) { New-Item -ItemType Directory -Path $bak | Out-Null }
   $stamp = Get-Date -Format 'MMdd_HHmmss'
   if ($es -ne 'on') {
