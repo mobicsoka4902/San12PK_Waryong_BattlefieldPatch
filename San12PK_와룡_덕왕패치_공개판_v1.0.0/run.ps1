@@ -3,7 +3,8 @@
 #   parts\<이름> : 따로 만든 패치를 그대로 담은 것. 이 파일이 정해진 순서로 켜고 끕니다. 폴더를 빼면 그 항목만 «넣을 수 없음»이 됩니다.
 #   켜는 순서   : patch.ps1 → 출진 고침 → 무장 → 대기만성 → 발탁 코스트(둘 중 하나) → 26번 → 27번+이벤트. 끄는 순서는 반대입니다.
 #   옵션은 patch.ps1 과 같습니다: -Status, -Pick 이름들|default|all|none, -Restore, -Game, -Out
-param([switch]$Restore, [string]$Game = '', [string]$Pick = 'default', [switch]$Status, [string]$Out = '')
+#   -Install -Src 받은파일 [-Cost 1~5] [-WhiteBoxFix] : 와룡패치가 없는 게임에 와룡패치부터 깔기(parts\wr)
+param([switch]$Restore, [string]$Game = '', [string]$Pick = 'default', [switch]$Status, [string]$Out = '', [switch]$Install, [string]$Src = '', [string]$Cost = '3', [switch]$WhiteBoxFix)
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot; $partsDir = Join-Path $here 'parts'
 $lines = New-Object System.Collections.Generic.List[string]
@@ -58,6 +59,7 @@ function KitState($p) {
   if ($s -eq 'lock other') { return 'lock 실행 파일의 그 자리에 다른 내용이 있어 손대지 않습니다' }
   return $s
 }
+function Q([string]$n) { return "«$n» 항목" }
 function Kind([string]$s) { return $s.Split(' ')[0] }
 function RunBase($a) {
   # patch.ps1 을 부르고 그 결과 줄을 내 결과에 이어 붙인다. 도는 동안에는 patch.ps1 이 -Out 에 바로 적어서 창이 진행을 볼 수 있다
@@ -87,6 +89,23 @@ $Game = $Game.Trim().Trim('"')
 if (-not $Game) { $Game = Split-Path $here -Parent }
 $script:gdir = $Game
 if (-not $Status) { try { Start-Transcript -Path (Join-Path $here ('log_all_' + (Get-Date -Format 'MMdd_HHmmss') + '.txt')) | Out-Null; $script:logOn = $true } catch {} }
+if ($Install) {
+  $wr = Join-Path $partsDir 'wr\waryong.ps1'
+  if (-not (Test-Path -LiteralPath $wr)) { throw '패치 폴더에 parts\wr\waryong.ps1 이 없습니다. 묶음을 다시 받아 새 폴더에 풀어 주세요.' }
+  if (-not $Src -or -not (Test-Path -LiteralPath $Src)) { throw "고른 파일이 없습니다: $Src" }
+  # 압축은 이 폴더에서 풀기 때문에 이쪽 드라이브에도 자리가 있어야 한다
+  $free = $null; try { $free = (New-Object System.IO.DriveInfo ([System.IO.Path]::GetPathRoot($here))).AvailableFreeSpace } catch {}
+  if ($null -ne $free -and $free -lt 3GB) { throw '패치 폴더가 있는 드라이브에 빈 공간이 3GB 넘게 있어야 합니다. 아무것도 바꾸지 않았습니다.' }
+  Report 'STEP 받은 파일을 풀고 검사하는 중 (몇 분 걸릴 수 있습니다)'
+  $a = @{ Mode='Install'; Game=$gdir; Src=$Src; Cost=$Cost; Yes=$true; NoPause=$true }; if ($WhiteBoxFix) { $a.WhiteBoxFix = $true }
+  $global:LASTEXITCODE = 0; $t = New-Object System.Collections.Generic.List[string]
+  & $wr @a *>&1 | ForEach-Object {
+    $l = ([string]$_).Trim(); $t.Add($l); Write-Host $l
+    if ($l -like '`[3/4`]*') { Report 'STEP 와룡패치를 까는 중' } elseif ($l -like '`[4/4`]*') { Report 'STEP 깔린 파일을 대조하는 중' }
+  }
+  if ($LASTEXITCODE -ne 0) { $m = @($t | Where-Object { $_ -like '`[멈춤`]*' }); throw $(if ($m.Count) { (($m[-1] -replace '^\[멈춤\] *', '') -replace 'originals 폴더에 넣고 다시 실행하세요\.', '맞는 파일을 고른 뒤 다시 해 주세요.') } else { '와룡패치를 깔지 못했습니다. parts\wr 폴더의 log_ 파일을 봐 주세요.' }) }
+  Finish ''
+}
 Report 'STEP 게임 파일을 확인하는 중'
 $base = RunBase @{ Status=$true }
 $jpOnly = $base -contains 'JPONLY'
@@ -118,24 +137,25 @@ foreach ($id in $partIds) {
   $want[$id] = (-not $Restore) -and (-not $jpOnly) -and (($pickList -contains $id) -or (($pickList -contains 'all') -and $id -ne 'bc') -or (($pickList -contains 'default') -and ($p.def -or $script:st[$id] -eq 'on')))
 }
 $want['ev'] = $want['s27']
+if ($want['bg'] -and $want['bc'] -and ($pickList -notcontains 'bc')) { $want['bc'] = $false }   # 따로 켜서 둘 다 든 게임에서 추천대로 할 때: 뽑기를 남긴다
 $basePick = @($pickList | Where-Object { $partIds -notcontains $_ }); if ($basePick.Count -eq 0) { $basePick = @('none') }
 if (-not $Restore -and -not $jpOnly) {
   foreach ($p in $parts) {
     if (-not $want[$p.id]) { continue }
     # 추천대로·전부일 때 넣을 수 없는 것은 건너뛰고, 직접 고른 것이면 까닭을 말하고 멈춘다
     if ($script:st[$p.id] -eq 'lock') {
-      if ($pickList -contains $p.id -or ($p.with -and $pickList -contains $p.with)) { throw "«$($p.n)»은 넣을 수 없습니다: $($full[$p.id].Substring(5)). 아무것도 바꾸지 않았습니다." }
+      if ($pickList -contains $p.id -or ($p.with -and $pickList -contains $p.with)) { throw "$(Q $p.n)은 넣을 수 없습니다: $($full[$p.id].Substring(5)). 아무것도 바꾸지 않았습니다." }
       $want[$p.id] = $false; if ($p.with) { $want[$p.with] = $false }; Write-Host "건너뜀 $($p.n): $($full[$p.id].Substring(5))" -ForegroundColor Yellow
     }
   }
   foreach ($p in $parts) {
     if (-not $want[$p.id]) { continue }
-    if ($p.not -and $want[$p.not]) { throw "«$($p.n)»와 «$($byId[$p.not].n)»는 함께 켤 수 없습니다. 하나만 골라 주세요. 아무것도 바꾸지 않았습니다." }
+    if ($p.not -and $want[$p.not]) { throw "$(Q $p.n)과 $(Q $byId[$p.not].n)은 함께 켤 수 없습니다. 하나만 골라 주세요. 아무것도 바꾸지 않았습니다." }
     foreach ($nd in $p.need) {
       $has = $(if ($byId[$nd]) { $want[$nd] } else { ($basePick -contains $nd) -or ($basePick -contains 'default') -or ($basePick -contains 'all') })
       if ($has) { continue }
       $nn = $(if ($nd -eq 'bt') { '발탁무장 랜덤 특기·전법' } else { $byId[$nd].n })
-      if ($pickList -contains $p.id -or ($p.with -and $pickList -contains $p.with)) { throw "«$($p.n)»에는 «$nn»이 먼저 필요합니다. 함께 골라 주세요. 아무것도 바꾸지 않았습니다." }
+      if ($pickList -contains $p.id -or ($p.with -and $pickList -contains $p.with)) { throw "$(Q $p.n)에는 $(Q $nn)이 먼저 필요합니다. 함께 골라 주세요. 아무것도 바꾸지 않았습니다." }
       $want[$p.id] = $false; Write-Host "건너뜀 $($p.n): $nn 이 없음" -ForegroundColor Yellow
     }
   }

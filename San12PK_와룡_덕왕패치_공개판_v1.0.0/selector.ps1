@@ -1,17 +1,17 @@
 ﻿# 와룡 덕왕패치 v1.0.0 — 골라서 적용하는 창 (Windows PowerShell 5.1, 적용.bat 이 엶)
-#   이 창은 고르기만 합니다. 게임 파일을 읽고 쓰는 일은 모두 patch.ps1 이 합니다(상태 읽기 -Status, 적용 -Pick, 되돌리기 -Restore).
+#   이 창은 고르기만 합니다. 게임 파일을 읽고 쓰는 일은 모두 run.ps1 이 합니다(상태 읽기 -Status, 적용 -Pick, 되돌리기 -Restore, 와룡패치 깔기 -Install).
 #   -NoShow : 창을 만들기만 하고 띄우지 않음(시험용)
 param([switch]$NoShow)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 $here = $PSScriptRoot
 $title = '와룡 덕왕패치 v1.0.0 - 골라서 적용하기'
-$patchPs = Join-Path $here 'patch.ps1'
+$patchPs = Join-Path $here 'run.ps1'
 $rememberFile = Join-Path $here 'game_folder.txt'   # 직접 고른 게임 폴더를 기억
 trap { [void][System.Windows.Forms.MessageBox]::Show("창을 여는 중 오류가 났습니다. 게임 파일은 바꾸지 않았습니다.`n`n$_", $title, 'OK', 'Error'); break }
 
-# ---- 고를 수 있는 것 (id 는 patch.ps1 의 이름과 같음) ----
-# g = 묶음, n = 이름, a = 짧은 설명, def = 추천, img = 그림, t = 자세한 설명
+# ---- 고를 수 있는 것 (id 는 patch.ps1·run.ps1 의 이름과 같음) ----
+# g = 묶음, n = 이름, a = 짧은 설명, def = 추천, t = 자세한 설명, need = 함께 켜야 하는 것, not = 함께 켤 수 없는 것
 function Obj([string]$w) { $c = [int][char]$w[$w.Length - 1] - 0xAC00; if ($c % 28) { '을' } else { '를' } }
 function M($id, $g, $n, $from, $city, $body, $def) {
   $fromS = $from -replace '·', ', '
@@ -20,8 +20,32 @@ function M($id, $g, $n, $from, $city, $body, $def) {
   $off = $(if ($id -eq 'gd') { "체크를 끄면 원래 ${city} 맵이 열립니다." } else { "체크를 끄면 ${fromS}에서 공격해도 원래 ${city} 맵이 열립니다." })
   @{ id=$id; g=$g; n=$n; a="$from → $city"; def=$def; t="$t`r`n`r`n$body`r`n`r`n$off" }
 }
-$groups = @(@('h', '역사 전투 맵'), @('c', '대전맵'), @('f', '함께 든 기능'))
+$groups = @(@('o', '무장과 시나리오'), @('f', '기능'), @('h', '역사 전투 맵'), @('c', '대전맵'))
 $opts = @(
+  @{ id='mj'; g='o'; n='무장 413명 추가'; a='삼국지14의 역사 무장'; def=$true
+     t="삼국지14에 나오는 역사 무장 413명을 얼굴, 열전, 능력치, 특기와 함께 더합니다. 와룡 시나리오 22개에 등장 연도와 소속에 맞춰 들어갑니다.`r`n`r`n넣은 뒤 새로 시작한 게임부터 나옵니다. 얼굴 파일이 커서 넣고 빼는 데 1~3분 걸리고, 게임 폴더에 약 470MB가 더 필요합니다.`r`n`r`n신무장 편집의 앞쪽 110칸에 만든 신무장은 게임에 들어오지 않게 됩니다. 그 칸을 새 무장이 쓰기 때문입니다.`r`n`r`n초상, 열전, 능력치의 권리는 KOEI TECMO GAMES에 있습니다. 허락을 받지 않은 비상업 팬 제작물입니다.`r`n`r`n아래 두 시나리오에는 이 항목이 꼭 필요합니다." }
+  @{ id='s26'; g='o'; n='시나리오 황건초창기'; a='26번, 184년 2월'; def=$true; need=@('mj')
+     t="황건이 막 일어난 184년 2월에서 시작하는 새 시나리오입니다. 37개 세력이 39개 도시를 나눠 가집니다. 황건은 업, 평원, 남피에서 시작합니다.`r`n`r`n기록에 맞춘 세력도 있지만, 많은 세력은 그 지방과 인연이 있는 인물로 정한 것입니다. 병력과 금, 군량도 정한 값입니다. 자세한 것은 parts\sc\scenarios\26_황건초창기 폴더의 읽어주세요에 있습니다.`r`n`r`n무장 413명 추가가 필요합니다." }
+  @{ id='s27'; g='o'; n='시나리오 동오멸망전'; a='27번, 279년, 이벤트 포함'; def=$true; need=@('mj')
+     t="진나라가 여섯 길로 오나라를 치기 직전인 279년 11월에서 시작하는 어려운 가상 시나리오입니다. 진, 오, 수윤 세 세력이 있습니다.`r`n`r`n전용 이벤트도 함께 들어갑니다. 되살아난 제갈량 찾아가기, 진나라의 반년마다 부활, 여성 무장 만나기입니다. 이벤트는 이 시나리오에서만 나옵니다.`r`n`r`n역사와 다른 가상 이야기입니다. 279년에 이미 죽은 인물도 나옵니다.`r`n`r`n무장 413명 추가가 필요합니다. 이벤트 파일을 바꾸는 다른 패치와는 함께 쓸 수 없습니다." }
+  @{ id='bt'; g='f'; n='발탁무장 랜덤 특기·전법'; a='시골아조씨 님 v1.6.9, 쉬움'; def=$true
+     t="발탁한 무장에게 특기와 전법이 랜덤으로 붙습니다. 시골아조씨 님의 발탁랜덤패치 v1.6.9를 난이도 «쉬움»으로 넣은 것입니다.`r`n`r`n다른 난이도로 쓰고 싶으면 그 프로그램으로 먼저 적용해 두세요. 그러면 이 패치는 그 자리를 손대지 않습니다.`r`n`r`n대기만성 발탁무장은 이 기능 위에서 돌아갑니다. 이 체크를 끄면 대기만성도 함께 꺼집니다." }
+  @{ id='cls'; g='f'; n='포로 보물 몰수'; a='SRX 님, 매달 초'; def=$true
+     t="포로로 잡힌 무장이 가진 보물을 매달 초에 가둔 세력의 군주에게 넘깁니다. SRX 님의 스크립트입니다.`r`n`r`n체크를 끄면 포로가 보물을 그대로 가지고 있습니다." }
+  @{ id='cs'; g='f'; n='COST 제한 4단계'; a='모병량은 표준으로 고정'; def=$true
+     t="새 게임을 시작할 때 게임 설정의 «COST제한»에서 25/50, 30/50, 35/70, 40/80 가운데 하나를 고를 수 있습니다.`r`n`r`n같은 설정 칸을 모병량이 함께 쓰기 때문에, 이 기능을 넣으면 모병량은 늘 표준입니다.`r`n`r`n체크를 끄면 원래 COST 설정으로 돌아갑니다. 이 기능을 켜고 시작한 세이브의 COST 설정은 다르게 읽힐 수 있습니다." }
+  @{ id='hn'; g='f'; n='이름 한글 입력'; a='발탁·신무장 이름 칸'; def=$true
+     t="발탁한 무장이나 신무장의 이름 칸에 한글을 그대로 칠 수 있습니다. 뷁어로 바꿔 넣지 않아도 되고, 뷁어로 치던 방식도 그대로 됩니다.`r`n`r`n성 2글자, 이름 2글자까지입니다. 웝, 흇, 힁, 힝은 게임 글꼴에 없어서 들어가지 않습니다. 한국어 윈도우에서만 됩니다.`r`n`r`n일본판 San12PK.exe가 함께 있으면 그쪽에도 넣습니다.`r`n`r`n따로 나온 «이름 한글 입력 패치»를 이미 켰다면 그대로 이어서 쓰면 됩니다." }
+  @{ id='dr'; g='f'; n='일기토 등용 이벤트'; a='한 달에 8% 확률'; def=$false
+     t="우리 무장이 같은 도시의 재야 무장에게 일기토 도전을 받습니다. 이기면 그 무장이 우리 편이 되고, 지거나 비기면 이웃 도시로 떠납니다. 도전은 거절할 수 있습니다.`r`n`r`n내 차례가 시작될 때 한 달에 8% 확률로 일어나고, 무력 75 이상, 충성 90 이상인 우리 무장이 나섭니다. 하던 세이브에서도 나옵니다.`r`n`r`n게임 진행을 바꾸는 기능이라 처음에는 꺼져 있습니다.`r`n`r`n따로 나온 «일기토 등용 이벤트 패치»를 이미 켰다면 그 값(확률 등)을 그대로 둡니다." }
+  @{ id='lb'; g='f'; n='대기만성 발탁무장'; a='발탁무장 열 명 중 세 명쯤'; def=$false; need=@('bt')
+     t="발탁한 무장 열 명 중 세 명쯤이 대기만성이 됩니다. 처음에는 평범하지만 쓸수록 남들보다 많이 자랍니다.`r`n`r`n능력이 많이 자라는 능력형, 숨은 특기가 생기는 특기형, 둘 다인 능력+특기가 있습니다. 무장정보 창의 cost 옆에서 볼 수 있습니다.`r`n`r`n게임 진행을 바꾸는 기능이라 처음에는 꺼져 있습니다. 발탁무장 랜덤 특기·전법이 필요합니다." }
+  @{ id='bg'; g='f'; n='발탁 코스트 뽑기'; a='능력을 써서 1~10 뽑기'; def=$false; not='bc'
+     t="발탁무장이 수행에서 돌아올 때 능력을 5, 10, 20 가운데 얼마나 쓸지 묻고, 쓴 만큼 좋은 확률로 코스트를 뽑습니다. 하지 않으면 와룡 원래 값인 7입니다.`r`n`r`n능력을 많이 쓸수록 낮은 코스트가 잘 나옵니다.`r`n`r`n게임 진행을 바꾸는 기능이라 처음에는 꺼져 있습니다. «발탁 코스트를 능력 합으로»와는 하나만 고를 수 있습니다." }
+  @{ id='bc'; g='f'; n='발탁 코스트를 능력 합으로'; a='능력 합에 따라 3~7'; def=$false; not='bg'
+     t="발탁무장의 코스트가 늘 7이 아니라 통솔, 무력, 지력, 정치의 합에 따라 정해집니다.`r`n`r`n합이 274 이하면 3, 275부터 4, 300부터 5, 325부터 6, 350 이상이면 7입니다.`r`n`r`n켠 뒤 수행에서 돌아오는 발탁무장부터 적용됩니다. «발탁 코스트 뽑기»와는 하나만 고를 수 있습니다." }
+  @{ id='sf'; g='f'; n='출진 유령 무장 고침'; a='원래 있던 버그 수정'; def=$true
+     t="도시가 함락될 때 출진해 있던 무장이 «출진» 상태로 남아 아무 데도 못 쓰게 되는 버그를 고칩니다.`r`n`r`n매달 초에 그런 무장을 찾아 자기 세력의 도시로 돌려보냅니다. 이미 그렇게 된 세이브의 무장도 돌아옵니다." }
   (M 'jt' 'h' '가정' '장안' '천수' "성이 없는 맵입니다.`r`n병법진 1개, 강화진 1개, 중립 진 2개" $true)
   (M 'jq' 'h' '계교' '남피' '업' "성이 없는 맵입니다.`r`n병법진 1개, 중립 진 4개" $true)
   (M 'gd' 'h' '관도' '모든 방향' '허창' "성문 3개`r`n병법진 1개, 중립 진 5개" $true)
@@ -40,23 +64,18 @@ $opts = @(
   (M 'gj' 'c' '숲·절벽' '운남' '강주' "성문 3개 (내구 1200, 600, 200)`r`n병법진 1개, 강화진 2개, 중립 진 1개" $false)
   (M 'ml' 'c' '장성' '강릉' '무릉' "성문 3개 (내구 1100, 800, 800)`r`n병법진 1개, 강화진 2개, 중립 진 1개" $false)
   (M 'gh' 'c' '팔진' '시상' '강하' "성문 3개 (내구 800, 800, 800)`r`n병법진 1개, 강화진 3개, 중립 진 1개" $false)
-  @{ id='bt'; g='f'; n='발탁무장 랜덤 특기·전법'; a='시골아조씨 님 v1.6.9, 쉬움'; def=$true
-     t="발탁한 무장에게 특기와 전법이 랜덤으로 붙습니다. 시골아조씨 님의 발탁랜덤패치 v1.6.9를 난이도 «쉬움»으로 넣은 것입니다.`r`n`r`n다른 난이도로 쓰고 싶으면 그 프로그램으로 먼저 적용해 두세요. 그러면 이 패치는 그 자리를 손대지 않습니다.`r`n`r`n대기만성 패치는 이 기능 위에서 돌아갑니다. 대기만성이 켜져 있으면 이 체크를 끌 수 없습니다." }
-  @{ id='cls'; g='f'; n='포로 보물 몰수'; a='SRX 님, 매달 초'; def=$true
-     t="포로로 잡힌 무장이 가진 보물을 매달 초에 가둔 세력의 군주에게 넘깁니다. SRX 님의 스크립트입니다.`r`n`r`n체크를 끄면 포로가 보물을 그대로 가지고 있습니다." }
-  @{ id='cs'; g='f'; n='COST 제한 4단계'; a='모병량은 표준으로 고정'; def=$true
-     t="새 게임을 시작할 때 게임 설정의 «COST제한»에서 25/50, 30/50, 35/70, 40/80 가운데 하나를 고를 수 있습니다.`r`n`r`n같은 설정 칸을 모병량이 함께 쓰기 때문에, 이 기능을 넣으면 모병량은 늘 표준입니다.`r`n`r`n체크를 끄면 원래 COST 설정으로 돌아갑니다. 이 기능을 켜고 시작한 세이브의 COST 설정은 다르게 읽힐 수 있습니다." }
-  @{ id='hn'; g='f'; n='이름 한글 입력'; a='발탁·신무장 이름 칸'; def=$true
-     t="발탁한 무장이나 신무장의 이름 칸에 한글을 그대로 칠 수 있습니다. 뷁어로 바꿔 넣지 않아도 되고, 뷁어로 치던 방식도 그대로 됩니다.`r`n`r`n성 2글자, 이름 2글자까지입니다. 웝, 흇, 힁, 힝은 게임 글꼴에 없어서 들어가지 않습니다. 한국어 윈도우에서만 됩니다.`r`n`r`n일본판 San12PK.exe가 함께 있으면 그쪽에도 넣습니다.`r`n`r`n따로 나온 «이름 한글 입력 패치»를 이미 켰다면 그대로 이어서 쓰면 됩니다." }
-  @{ id='dr'; g='f'; n='일기토 등용 이벤트'; a='한 달에 8% 확률'; def=$false; keep=$true
-     t="우리 무장이 같은 도시의 재야 무장에게 일기토 도전을 받습니다. 이기면 그 무장이 우리 편이 되고, 지거나 비기면 이웃 도시로 떠납니다. 도전은 거절할 수 있습니다.`r`n`r`n내 차례가 시작될 때 한 달에 8% 확률로 일어나고, 무력 75 이상, 충성 90 이상인 우리 무장이 나섭니다. 하던 세이브에서도 나옵니다.`r`n`r`n게임 진행을 바꾸는 기능이라 처음에는 꺼져 있습니다.`r`n`r`n따로 나온 «일기토 등용 이벤트 패치»를 이미 켰다면 그 값(확률 등)을 그대로 둡니다." }
 )
 $byId = @{}; foreach ($o in $opts) { $byId[$o.id] = $o }
 
 # ---- 게임 폴더 찾기 ----
 function HasGame([string]$d) {
   if (-not $d) { return $false }
-  try { return ([System.IO.File]::Exists([System.IO.Path]::Combine($d, 'San12PK CostModZ.exe')) -or [System.IO.File]::Exists([System.IO.Path]::Combine($d, 'San12PK.exe'))) } catch { return $false }
+  foreach ($n in 'San12PK CostModZ.exe', 'San12PK.exe', 'San12WPK.exe') { try { if ([System.IO.File]::Exists([System.IO.Path]::Combine($d, $n))) { return $true } } catch { return $false } }
+  return $false
+}
+function IsVanilla([string]$d) {
+  # 스팀판만 있고 와룡패치 실행 파일이 없음
+  return ([System.IO.File]::Exists([System.IO.Path]::Combine($d, 'San12WPK.exe')) -and -not [System.IO.File]::Exists([System.IO.Path]::Combine($d, 'San12PK CostModZ.exe')) -and -not [System.IO.File]::Exists([System.IO.Path]::Combine($d, 'San12PK.exe')))
 }
 function FindGame() {
   $c = New-Object System.Collections.Generic.List[string]
@@ -79,7 +98,7 @@ function FindGame() {
 }
 
 # ---- 상태 ----
-$S = @{ gridErr=0; view=''; game=''; cur=@{}; on=@{}; lock=@{}; base='unknown'; jpOnly=$false; ready=$false; busy=$false; proc=$null; kind=''; out=''; count=0 }
+$S = @{ src=''; gridErr=0; view=''; game=''; cur=@{}; on=@{}; lock=@{}; base='unknown'; jpOnly=$false; ready=$false; busy=$false; proc=$null; kind=''; out=''; count=0 }
 
 # ---- 창 ----
 [System.Windows.Forms.Application]::EnableVisualStyles()
@@ -106,10 +125,10 @@ $btGame = New-Object System.Windows.Forms.Button; $btGame.Text = '다른 폴더 
 $gv = New-Object System.Windows.Forms.DataGridView
 $gv.ReadOnly = $true; $gv.AllowUserToAddRows = $false; $gv.AllowUserToDeleteRows = $false; $gv.AllowUserToResizeRows = $false; $gv.AllowUserToResizeColumns = $false
 $gv.RowHeadersVisible = $false; $gv.ColumnHeadersVisible = $false; $gv.MultiSelect = $false; $gv.SelectionMode = 'FullRowSelect'; $gv.CellBorderStyle = 'None'; $gv.BorderStyle = 'FixedSingle'
-$gv.BackgroundColor = [System.Drawing.Color]::White; $gv.ScrollBars = 'Vertical'; $gv.StandardTab = $true; $gv.RowTemplate.Height = Px 26; $gv.ShowCellToolTips = $false
+$gv.BackgroundColor = [System.Drawing.Color]::White; $gv.ScrollBars = 'Vertical'; $gv.StandardTab = $true; $gv.RowTemplate.Height = Px 25; $gv.ShowCellToolTips = $false
 $gv.DefaultCellStyle.SelectionBackColor = [System.Drawing.Color]::FromArgb(204, 232, 255); $gv.DefaultCellStyle.SelectionForeColor = $cInk; $gv.DefaultCellStyle.ForeColor = $cInk
 $cc = New-Object System.Windows.Forms.DataGridViewCheckBoxColumn; $cc.Width = Px 38; [void]$gv.Columns.Add($cc)
-foreach ($x in @(188, 100, 132)) { $c1 = New-Object System.Windows.Forms.DataGridViewTextBoxColumn; $c1.Width = Px $x; [void]$gv.Columns.Add($c1) }
+foreach ($x in @(188, 100, 96)) { $c1 = New-Object System.Windows.Forms.DataGridViewTextBoxColumn; $c1.Width = Px $x; [void]$gv.Columns.Add($c1) }
 $gv.Columns[2].AutoSizeMode = 'Fill'; $gv.Columns[3].DefaultCellStyle.Alignment = 'MiddleRight'; $gv.Columns[3].DefaultCellStyle.Padding = New-Object System.Windows.Forms.Padding(0, 0, (Px 8), 0)
 $rowOf = @{}; $grpRow = @{}
 $cBlue = [System.Drawing.Color]::FromArgb(0, 51, 153)
@@ -143,6 +162,29 @@ $lbBase.SetBounds((Px 12), ($ph - (Px 80)), ($pw - (Px 24)), (Px 72)); $lbBase.A
 # 첫 그림: 창을 열면 오른쪽 칸 전체를 덮고, 목록에서 항목을 누르면 사라진다. 칸 비율이 다르면 남는 자리는 그림 아래쪽의 어두운 색
 $cover = New-Object System.Windows.Forms.PictureBox; $cover.SizeMode = 'Zoom'; $cover.Dock = 'Fill'; $cover.BackColor = [System.Drawing.Color]::FromArgb(16, 10, 17); $cover.Visible = $false; $pn.Controls.Add($cover); $cover.BringToFront()
 
+# 와룡패치가 없는 게임이면 오른쪽 칸을 덮는 «와룡패치 먼저 깔기». 원본 파일은 이용자가 받아 둔 것을 고른다
+$ins = New-Object System.Windows.Forms.Panel; $ins.Dock = 'Fill'; $ins.BackColor = $pn.BackColor; $ins.Visible = $false; $pn.Controls.Add($ins)
+function InsPut($ctl, $x, $y, $w, $h) { $ctl.SetBounds((Px $x), (Px $y), $(if ($w -gt 0) { Px $w } else { $pw - (Px ($x - $w)) }), (Px $h)); $ctl.Anchor = $(if ($w -gt 0) { 'Top,Left' } else { 'Top,Left,Right' }); $ins.Controls.Add($ctl) }
+$inTitle = New-Object System.Windows.Forms.Label; $inTitle.Font = $lbName.Font; $inTitle.Text = '와룡패치 먼저 깔기'; InsPut $inTitle 12 16 -12 30
+$inText = New-Object System.Windows.Forms.Label
+$inText.Text = "이 게임에는 와룡패치가 없습니다. 덕왕패치는 와룡패치 위에 들어가므로 먼저 깔아야 합니다.`r`n`r`n1. «와룡특기 한방패치.zip»(1,243,546,808바이트)을 배포처에서 받아 주세요. 이 묶음에는 들어 있지 않습니다.`r`n2. 풀지 말고 아래에서 그 파일을 고른 뒤 «와룡패치 깔기»를 누르세요."
+InsPut $inText 12 54 -12 130
+$inFile = New-Object System.Windows.Forms.TextBox; $inFile.ReadOnly = $true; $inFile.BackColor = [System.Drawing.Color]::White; InsPut $inFile 12 192 -124 26
+$inPick = New-Object System.Windows.Forms.Button; $inPick.Text = '파일 고르기'; InsPut $inPick 12 188 108 32; $inPick.Left = $pw - (Px 120); $inPick.Anchor = 'Top,Right'
+$inCostL = New-Object System.Windows.Forms.Label; $inCostL.Text = '와룡패치의 코스트 제한'; $inCostL.TextAlign = 'MiddleLeft'; InsPut $inCostL 12 236 160 26
+$inCost = New-Object System.Windows.Forms.ComboBox; $inCost.DropDownStyle = 'DropDownList'; foreach ($x in '최상급 25/50', '상급자 30/50', '중급자 35/70', '초심자 40/80', '무제한') { [void]$inCost.Items.Add($x) }; $inCost.SelectedIndex = 2; InsPut $inCost 176 236 150 26
+$inNote = New-Object System.Windows.Forms.Label; $inNote.ForeColor = $cGrey; $inNote.Text = '덕왕패치의 «COST 제한 4단계»를 켜면 새 게임을 시작할 때 다시 고릅니다.'; InsPut $inNote 12 268 -12 24
+$inWb = New-Object System.Windows.Forms.CheckBox; $inWb.Text = '무장 정보 창에 흰 사각형이 뜨는 문제 고치기'; InsPut $inWb 12 298 -12 28
+$inWbN = New-Object System.Windows.Forms.Label; $inWbN.ForeColor = $cGrey; $inWbN.Text = '와룡 특기 그림을 그리지 않게 합니다. 흰 사각형이 안 뜨면 켜지 않아도 됩니다.'; InsPut $inWbN 12 328 -12 24
+$inGo = New-Object System.Windows.Forms.Button; $inGo.Text = '와룡패치 깔기'; $inGo.Font = $fontB; $inGo.Enabled = $false; InsPut $inGo 12 368 150 38
+$inTail = New-Object System.Windows.Forms.Label; $inTail.ForeColor = $cGrey; $inTail.Text = "1~5분 걸리고, 디스크에 7GB쯤 비어 있어야 합니다. 바뀌는 파일은 게임 폴더의 _waryong_backup_ 폴더에 남겨 둡니다. 끝나면 이 창에서 이어서 덕왕패치를 넣으면 됩니다."; InsPut $inTail 12 418 -12 70
+function ShowInstall() {
+  $o = [System.IO.Path]::Combine($here, 'parts', 'wr', 'originals')
+  if (-not $S.src) { try { if (@([System.IO.Directory]::GetFiles($o) | Where-Object { $_ -match '\.(zip|7z|rar)$' }).Count) { $S.src = $o } } catch {} }
+  $inFile.Text = $S.src; $inGo.Enabled = [bool]$S.src -and -not $S.busy; $inPick.Enabled = -not $S.busy; $inCost.Enabled = -not $S.busy; $inWb.Enabled = -not $S.busy
+  $ins.Visible = $true; $ins.BringToFront(); $S.view = 'install'
+}
+
 $btDef = New-Object System.Windows.Forms.Button; $btDef.Text = '추천대로 고르기'; Put $btDef 16 ($H - 52) 128 36 'Bottom,Left'
 $btOff = New-Object System.Windows.Forms.Button; $btOff.Text = '전부 되돌리기'; Put $btOff 152 ($H - 52) 118 36 'Bottom,Left'
 $pb = New-Object System.Windows.Forms.ProgressBar; $pb.Style = 'Marquee'; $pb.MarqueeAnimationSpeed = 30; $pb.Visible = $false; Put $pb 282 ($H - 40) 120 12 'Bottom,Left'
@@ -161,7 +203,7 @@ function LoadPic([string]$name) {
 }
 function SetPic($box, $im) { $old = $box.Image; $box.Image = $im; if ($old) { $old.Dispose() } }
 function ShowRight($im, [string]$name, [string]$t) {
-  $cover.Visible = $false; SetPic $cover $null; SetPic $pic $im
+  $cover.Visible = $false; $ins.Visible = $false; SetPic $cover $null; SetPic $pic $im
   $pic.Visible = ($null -ne $pic.Image)
   # 그림은 지금 폭에 맞추되, 아래에 이름과 설명이 들어갈 자리(190)는 남긴다
   $pic.Height = [Math]::Max((Px 60), [Math]::Min([int]($pic.Width * 0.7225), $lbBase.Top - (Px 12) - (Px 190)))
@@ -187,7 +229,7 @@ function ShowDone() {
   $S.view = 'done'; ShowRight $im '적용이 끝났습니다' "평소처럼 게임을 실행하세요.`r`n`r`n이 폴더의 backup 폴더는 되돌릴 때 필요하니 지우지 마세요."
   $gv.ClearSelection(); return $true
 }
-function Redraw() { if ($S.view -eq 'done') { [void](ShowDone) } elseif ($S.view -ne 'first') { ShowDetail $S.sel } }
+function Redraw() { if ($S.view -eq 'install') { ShowInstall } elseif ($S.view -eq 'done') { [void](ShowDone) } elseif ($S.view -ne 'first') { ShowDetail $S.sel } }
 function Changes() {
   # 지금 게임과 다른 것: @(이름, 넣기/빼기)
   $r = @()
@@ -219,7 +261,7 @@ function Refresh-View() {
   $retry = (-not $S.ready) -and (-not $S.busy) -and [bool]$S.game   # 상태를 못 읽었으면(게임이 켜져 있는 등) 다시 확인하는 단추로 씀
   $btGo.Text = $(if ($retry) { '다시 확인' } else { '적용하기' })
   $btGo.Enabled = ($ok -and $need) -or $retry; $btGo.BackColor = $(if ($btGo.Enabled) { [System.Drawing.Color]::FromArgb(0, 103, 192) } else { [System.Drawing.Color]::FromArgb(204, 204, 204) }); $btGo.ForeColor = [System.Drawing.Color]::White
-  $btOff.Enabled = $ok -and ($S.base -ne 'off'); $btDef.Enabled = $ok -and -not $S.jpOnly; $btGame.Enabled = -not $S.busy
+  $btOff.Enabled = $ok -and ($S.base -ne 'off' -or @($opts | Where-Object { $S.cur[$_.id] -eq 'on' }).Count -gt 0); $btDef.Enabled = $ok -and -not $S.jpOnly; $btGame.Enabled = -not $S.busy
   $pb.Visible = $S.busy
   if ($S.busy) { return }
   $lbSum.ForeColor = $cInk
@@ -235,14 +277,28 @@ function Refresh-View() {
 }
 function SetChecks([scriptblock]$rule) {
   foreach ($o in $opts) { if (-not $S.lock[$o.id]) { $S.on[$o.id] = [bool](& $rule $o) } }
-  Refresh-View
+  DropOrphans; Refresh-View
+}
+function DropOrphans() {
+  # 먼저 있어야 하는 것이 꺼져 있으면 딸린 것도 끈다
+  foreach ($o in $opts) { if ($S.on[$o.id] -and -not $S.lock[$o.id]) { foreach ($n in $o.need) { if ($n -and -not $S.on[$n]) { $S.on[$o.id] = $false } } } }
 }
 function Toggle($id) {
   if (-not $id -or -not $S.ready -or $S.busy -or $S.jpOnly -or $S.lock[$id]) { return }
-  $S.on[$id] = -not $S.on[$id]; Refresh-View
+  $o = $byId[$id]
+  if (-not $S.on[$id]) {
+    foreach ($n in $o.need) { if ($n -and $S.lock[$n] -and -not $S.on[$n]) { Say "«$($o.n)»에는 «$($byId[$n].n)» 항목이 필요한데, 지금은 넣을 수 없습니다.`n`n$($S.lock[$n])" 'Information'; return } }
+    if ($o.not -and $S.on[$o.not]) { if ($S.lock[$o.not]) { Say "«$($byId[$o.not].n)» 항목이 들어 있어 함께 켤 수 없습니다." 'Information'; return }; $S.on[$o.not] = $false }
+    foreach ($n in $o.need) { if ($n) { $S.on[$n] = $true } }
+    $S.on[$id] = $true
+  } else {
+    foreach ($x in $opts) { if ($x.need -contains $id -and $S.on[$x.id] -and $S.lock[$x.id]) { Say "«$($x.n)» 항목이 쓰고 있어 뺄 수 없습니다.`n`n$($S.lock[$x.id])" 'Information'; return } }
+    $S.on[$id] = $false; DropOrphans
+  }
+  Refresh-View
 }
 
-# ---- patch.ps1 부르기 (숨은 창에서 돌고, 결과는 파일로 받음) ----
+# ---- run.ps1 부르기 (숨은 창에서 돌고, 결과는 파일로 받음) ----
 function Q([string]$s) { if ($s.EndsWith('\')) { $s += '\' }; '"' + $s + '"' }
 function StartJob([string]$kind, [string]$extra) {
   if ($S.view -eq 'done') { ShowDetail $S.sel }   # 다시 적용하거나 되돌리는 동안 «끝났습니다»가 남아 있지 않게
@@ -268,13 +324,19 @@ function Ask([string]$text) { if ($S.quiet) { $S.said = $text; return $true }; r
 function Fail([string]$why) {
   if ($why -match 'denied|거부') { $why += "`n`n게임 폴더에 쓸 권한이 없는 것 같습니다. 적용.bat 을 마우스 오른쪽 단추로 눌러 «관리자 권한으로 실행»해 보세요." }
   $S.busy = $false; Refresh-View
-  $lbSum.ForeColor = $cDel; $lbSum.Text = $(if ($S.kind -eq 'status') { '게임 상태를 확인하지 못했습니다.' } else { '끝까지 마치지 못했습니다.' })
+  $lbSum.ForeColor = $cDel; $lbSum.Text = $(if ($S.kind -eq 'status') { '게임 상태를 확인하지 못했습니다.' } else { '끝까지 마치지 못했습니다.' }); if ($S.view -eq 'install') { ShowInstall }
   Say $why 'Warning'
 }
 function LoadStatus([string]$after) {
   $S.after = $after; $S.ready = $false; $S.cur = @{}; $S.lock = @{}; $S.base = 'unknown'; $S.jpOnly = $false
   $tbGame.Text = $S.game
   if (-not $S.game) { Refresh-View; $lbSum.ForeColor = $cDel; $lbSum.Text = '게임 폴더를 찾지 못했습니다. «다른 폴더 고르기»를 눌러 주세요.'; return }
+  if (IsVanilla $S.game) {
+    $S.kind = 'status'; $S.busy = $false; Refresh-View; ShowInstall; $btGo.Text = '깔기 화면 보기'; $lbSum.ForeColor = $cInk; $lbSum.Text = '와룡패치를 먼저 깔아야 합니다.'
+    if ($after -eq 'failed') { $S.kind = 'install'; Fail $S.failed; $btGo.Text = '깔기 화면 보기' }
+    return
+  }
+  if ($S.view -eq 'install') { ShowDetail $S.sel }
   StartJob 'status' '-Status'
 }
 function FinishJob() {
@@ -296,11 +358,13 @@ function FinishJob() {
   if ($S.base -eq 'unknown' -or (-not $S.jpOnly -and $S.cur.Count -ne $opts.Count)) { throw '상태를 다 읽지 못했습니다.' }
   foreach ($o in $opts) {
     $c = $S.cur[$o.id]
-    $S.on[$o.id] = [bool]$(if ($S.jpOnly) { $false } elseif ($S.lock[$o.id]) { $c -eq 'on' } elseif ($S.base -eq 'off') { $o.def -or ($o.keep -and $c -eq 'on') } else { $c -eq 'on' -or $c -eq 'part' })
+    $S.on[$o.id] = [bool]$(if ($S.jpOnly) { $false } elseif ($S.lock[$o.id]) { $c -eq 'on' } elseif ($S.base -eq 'off') { $o.def -or $c -eq 'on' } else { $c -eq 'on' -or $c -eq 'part' })
   }
-  $S.ready = $true; $S.busy = $false; Refresh-View; Redraw
+  foreach ($o in $opts) { if ($o.not -and $S.on[$o.id] -and $S.on[$o.not] -and -not $S.lock['bc']) { $S.on['bc'] = $false } }   # 따로 켜서 둘 다 든 게임: 뽑기를 남긴다
+  DropOrphans; $S.ready = $true; $S.busy = $false; Refresh-View; Redraw
   switch ($S.after) {
     'apply'   { $lbSum.ForeColor = $cIn; $lbSum.Text = '적용이 끝났습니다. 평소처럼 게임을 실행하세요.'; if (-not (ShowDone)) { Say "적용이 끝났습니다.`n평소처럼 게임을 실행하세요.`n`n이 폴더의 backup 폴더는 되돌릴 때 필요하니 지우지 마세요." 'Information' } }
+    'install' { $lbSum.ForeColor = $cIn; $lbSum.Text = '와룡패치를 깔았습니다. 이제 «적용하기»를 눌러 덕왕패치를 넣으세요.'; Say "와룡패치를 깔았습니다.`n`n이제 넣을 것을 고르고 «적용하기»를 누르세요." 'Information' }
     'restore' { $lbSum.ForeColor = $cIn; $lbSum.Text = '전부 되돌렸습니다.'; Say '전부 되돌렸습니다. 게임이 이 패치를 넣기 전 상태로 돌아갔습니다.' 'Information' }
     'failed'  { $S.kind = 'apply'; Fail $S.failed }
   }
@@ -314,7 +378,7 @@ $timer.Add_Tick({
   try { FinishJob } catch { $S.kind = 'status'; $S.ready = $false; Fail "결과를 읽는 중 오류가 났습니다: $_" }
 })
 function DoApply() {
-  $sel = @($opts | Where-Object { $S.on[$_.id] -or $S.lock[$_.id] } | ForEach-Object { $_.id })
+  $sel = @($opts | Where-Object { $S.on[$_.id] } | ForEach-Object { $_.id })
   $pick = $(if ($sel.Count -gt 0) { $sel -join ',' } else { 'none' })
   StartJob 'apply' "-Pick $pick"
 }
@@ -322,6 +386,16 @@ function DoRestore() {
   if (Ask "이 패치가 바꾼 것을 전부 되돌릴까요?`n`n맵과 기능이 모두 빠지고, 항상 들어가는 것도 함께 빠집니다.") { StartJob 'restore' '-Restore' }
 }
 
+function DoInstall() {
+  if (-not $S.src) { return }
+  if (-not (Ask "아래 게임에 와룡패치를 깔까요?`n`n$($S.game)`n`n바뀌는 파일은 모두 백업합니다.")) { return }
+  StartJob 'install' "-Install -Src $(Q $S.src) -Cost $($inCost.SelectedIndex + 1)$(if ($inWb.Checked) { ' -WhiteBoxFix' })"; ShowInstall
+}
+$inGo.Add_Click({ DoInstall })
+$inPick.Add_Click({
+  $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Title = '받아 둔 와룡특기 한방패치.zip 을 골라 주세요'; $d.Filter = '압축 파일|*.zip;*.7z;*.rar|모든 파일|*.*'
+  if ($d.ShowDialog($form) -eq 'OK') { $S.src = $d.FileName; ShowInstall }
+})
 $gv.Add_CellClick({ param($src, $e)
   # 이미 골라져 있던 줄을 누르면 SelectionChanged 가 안 오므로 여기서도 설명으로 바꾼다
   if ($e.RowIndex -ge 0) { $id = $gv.Rows[$e.RowIndex].Tag; if ($id -and $S.view -ne $id) { ShowDetail $id } }
@@ -329,23 +403,23 @@ $gv.Add_CellClick({ param($src, $e)
 $gv.Add_CellDoubleClick({ param($src, $e) if ($e.RowIndex -ge 0 -and $e.ColumnIndex -gt 0) { Toggle $gv.Rows[$e.RowIndex].Tag } })
 $gv.Add_KeyDown({ param($src, $e) if ($e.KeyCode -eq 'Space' -and $gv.CurrentRow) { $e.Handled = $true; Toggle $gv.CurrentRow.Tag } })
 $gv.Add_SelectionChanged({ if ($S.shown -and $gv.SelectedRows.Count -gt 0 -and $gv.SelectedRows[0].Tag) { ShowDetail $gv.SelectedRows[0].Tag } })
-$btDef.Add_Click({ SetChecks { param($o) $o.def -or ($o.keep -and $S.cur[$o.id] -eq 'on') } })
+$btDef.Add_Click({ SetChecks { param($o) $o.def -or ($o.g -eq 'f' -and $S.cur[$o.id] -eq 'on') } })
 $btGo.Add_Click({ if ($S.ready) { DoApply } else { LoadStatus '' } })
 $btOff.Add_Click({ DoRestore })
 $btGame.Add_Click({
-  $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = 'San12PK CostModZ.exe 또는 San12PK.exe 가 있는 게임 폴더를 골라 주세요.'; $d.ShowNewFolderButton = $false
+  $d = New-Object System.Windows.Forms.FolderBrowserDialog; $d.Description = '삼국지12 파워업키트가 깔린 폴더(San12WPK.exe 가 있는 곳)를 골라 주세요.'; $d.ShowNewFolderButton = $false
   if ($S.game) { $d.SelectedPath = $S.game }
   if ($d.ShowDialog($form) -eq 'OK') {
     if (HasGame $d.SelectedPath) {
       $S.game = $d.SelectedPath; try { [System.IO.File]::WriteAllText($rememberFile, $S.game) } catch {}
       LoadStatus ''
-    } else { Say '그 폴더에는 San12PK CostModZ.exe 도 San12PK.exe 도 없습니다.' 'Warning' }
+    } else { Say '그 폴더에는 삼국지12 파워업키트가 없습니다.' 'Warning' }
   }
 })
 $form.Add_FormClosing({ param($src, $e) if ($S.busy -and $S.kind -ne 'status') { $e.Cancel = $true; Say '게임 파일을 바꾸는 중입니다. 끝날 때까지 기다려 주세요.' 'Information' } })
 $form.Add_Resize({ if ($S.shown -and $S.sel) { Redraw } })
 $form.Add_Shown({
-  $form.Activate(); $gv.CurrentCell = $rowOf['jt'].Cells[1]; if ($S.view -eq 'first') { $gv.ClearSelection() }; $S.shown = $true
+  $form.Activate(); $gv.CurrentCell = $rowOf['mj'].Cells[1]; if ($S.view -eq 'first') { $gv.ClearSelection() }; $S.shown = $true
   if (-not $S.game) { $S.game = FindGame }; LoadStatus '' })
-$S.sel = 'jt'; Refresh-View; if (-not (ShowFirst)) { ShowDetail 'jt' }
+$S.sel = 'mj'; Refresh-View; if (-not (ShowFirst)) { ShowDetail 'mj' }
 if (-not $NoShow) { [System.Windows.Forms.Application]::Run($form) }

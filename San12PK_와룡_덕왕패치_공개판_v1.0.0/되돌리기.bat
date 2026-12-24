@@ -1,3 +1,3 @@
 @echo off
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0patch.ps1" -Restore
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0run.ps1" -Restore
 pause

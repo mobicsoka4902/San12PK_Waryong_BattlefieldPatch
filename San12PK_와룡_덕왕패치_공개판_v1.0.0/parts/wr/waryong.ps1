@@ -102,6 +102,12 @@ function Set-WhiteBoxFix($exe) {
     } finally { $fs.Dispose() }
 }
 
+# 폴더 대신 압축 파일 하나를 바로 줄 수도 있다
+function Files-Under($p) {
+    if (Test-Path -LiteralPath $p -PathType Leaf) { return Get-Item -LiteralPath $p -Force }
+    Get-ChildItem -LiteralPath $p -Recurse -File -Force
+}
+
 $HashCache = @{}
 function CachedHash($p) { if (-not $HashCache.ContainsKey($p)) { $HashCache[$p] = Hash $p }; return $HashCache[$p] }
 
@@ -110,7 +116,7 @@ function Find-Sources($roots) {
     $all = @{}
     foreach ($r in $roots) {
         if (-not (Test-Path -LiteralPath $r)) { continue }
-        Get-ChildItem -LiteralPath $r -Recurse -File -Force | ForEach-Object {
+        Files-Under $r | ForEach-Object {
             $k = $_.Name.ToLowerInvariant()
             if (-not $all.ContainsKey($k)) { $all[$k] = New-Object System.Collections.ArrayList }
             [void]$all[$k].Add($_)
@@ -185,7 +191,7 @@ function Install-All {
     $r = Find-Sources $roots
     if ($r.Missing.Count) {
         $i = 0
-        foreach ($a in (Get-ChildItem -LiteralPath $Src -Recurse -File | Where-Object { $_.Extension -in '.zip', '.7z', '.rar' })) {
+        foreach ($a in (Files-Under $Src | Where-Object { $_.Extension -in '.zip', '.7z', '.rar' })) {
             $i++; Say "  압축 푸는 중: $($a.Name)"
             if (-not (Expand-One $a (Join-Path $Work "$i"))) { Say "  풀지 못했습니다: $($a.Name) (직접 풀어서 originals 폴더에 넣어 주세요)" Yellow }
         }
