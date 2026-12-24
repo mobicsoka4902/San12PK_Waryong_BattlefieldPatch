@@ -139,6 +139,8 @@ foreach ($id in $partIds) {
 $want['ev'] = $want['s27']
 if ($want['bg'] -and $want['bc'] -and ($pickList -notcontains 'bc')) { $want['bc'] = $false }   # 따로 켜서 둘 다 든 게임에서 추천대로 할 때: 뽑기를 남긴다
 $basePick = @($pickList | Where-Object { $partIds -notcontains $_ }); if ($basePick.Count -eq 0) { $basePick = @('none') }
+$odd = @($basePick | Where-Object { @('default', 'all', 'none') -notcontains $_ -and -not $baseCur.ContainsKey($_) })
+if ($odd.Count -and -not $Restore -and -not $jpOnly) { throw "-Pick 에 모르는 이름이 있습니다: $($odd -join ', '). 아무것도 바꾸지 않았습니다." }
 if (-not $Restore -and -not $jpOnly) {
   foreach ($p in $parts) {
     if (-not $want[$p.id]) { continue }
@@ -175,14 +177,19 @@ if (-not $jpOnly) {
   # 이벤트와 일기토는 둘 다 실행 파일 끝에 구역을 덧붙인다. 일기토가 바뀔 때는 뒤에 붙은 이벤트를 잠시 뺐다가 다시 넣어야 구역이 깨끗이 정리된다
   $drWant = (-not $Restore) -and (($basePick -contains 'dr') -or ($basePick -contains 'all') -or (($basePick -contains 'default') -and $baseCur['dr'] -eq 'on'))
   $cycleEv = $script:st['ev'] -eq 'on' -and ($drWant -ne ($baseCur['dr'] -eq 'on')) -and $baseCur['dr'] -notlike 'lock*'
-  $rev = @($parts); [array]::Reverse($rev)
+  $rev = @($parts); [array]::Reverse($rev); $offed = 0
   foreach ($p in $rev) {
     $s = $script:st[$p.id]
-    if (($s -eq 'on' -or $s -eq 'part') -and ((-not $want[$p.id]) -or ($p.id -eq 'ev' -and $cycleEv))) { TurnPart $p $false }
+    if (($s -eq 'on' -or $s -eq 'part') -and ((-not $want[$p.id]) -or ($p.id -eq 'ev' -and $cycleEv))) { TurnPart $p $false; $offed++ }
   }
 }
 $lines.Clear()
-if ($Restore) { [void](RunBase @{ Restore=$true }) } else { [void](RunBase @{ Pick=($basePick -join ',') }) }
+try { [void](RunBase $(if ($Restore) { @{ Restore=$true } } else { @{ Pick=($basePick -join ',') } })) }
+catch {
+  # 앞에서 이미 뺀 것이 있으면 «아무것도 바꾸지 않았습니다»는 틀린 말이 된다
+  $m = [string]$_; if ($offed) { $m = ($m -replace ' *아무것도 바꾸지 않았습니다\.', '') + " 먼저 뺀 항목 $offed 개는 빠진 채입니다. 까닭을 없앤 뒤 다시 하면 이어집니다." }
+  throw $m
+}
 if (-not $jpOnly) { foreach ($p in $parts) { if ($want[$p.id] -and $script:st[$p.id] -ne 'on' -and $script:st[$p.id] -ne 'lockon') { TurnPart $p $true } } }
 Write-Host $(if ($Restore) { '전부 되돌렸습니다.' } else { '모두 마쳤습니다.' }) -ForegroundColor Green
 Finish ''
