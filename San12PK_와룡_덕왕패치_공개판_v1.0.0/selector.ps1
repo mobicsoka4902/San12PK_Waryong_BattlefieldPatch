@@ -1,11 +1,11 @@
-﻿# 와룡 전장패치 v1.0.0 — 골라서 적용하는 창 (Windows PowerShell 5.1, 적용.bat 이 엶)
+﻿# 와룡 덕왕패치 v1.0.0 — 골라서 적용하는 창 (Windows PowerShell 5.1, 적용.bat 이 엶)
 #   이 창은 고르기만 합니다. 게임 파일을 읽고 쓰는 일은 모두 patch.ps1 이 합니다(상태 읽기 -Status, 적용 -Pick, 되돌리기 -Restore).
 #   -NoShow : 창을 만들기만 하고 띄우지 않음(시험용)
 param([switch]$NoShow)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 $here = $PSScriptRoot
-$title = '와룡 전장패치 v1.0.0 - 골라서 적용하기'
+$title = '와룡 덕왕패치 v1.0.0 - 골라서 적용하기'
 $patchPs = Join-Path $here 'patch.ps1'
 $rememberFile = Join-Path $here 'game_folder.txt'   # 직접 고른 게임 폴더를 기억
 trap { [void][System.Windows.Forms.MessageBox]::Show("창을 여는 중 오류가 났습니다. 게임 파일은 바꾸지 않았습니다.`n`n$_", $title, 'OK', 'Error'); break }
