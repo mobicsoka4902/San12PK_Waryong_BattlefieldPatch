@@ -46,6 +46,10 @@ $opts = @(
      t="포로로 잡힌 무장이 가진 보물을 매달 초에 가둔 세력의 군주에게 넘깁니다. SRX 님의 스크립트입니다.`r`n`r`n체크를 끄면 포로가 보물을 그대로 가지고 있습니다." }
   @{ id='cs'; g='f'; n='COST 제한 4단계'; a='모병량은 표준으로 고정'; def=$true
      t="새 게임을 시작할 때 게임 설정의 «COST제한»에서 25/50, 30/50, 35/70, 40/80 가운데 하나를 고를 수 있습니다.`r`n`r`n같은 설정 칸을 모병량이 함께 쓰기 때문에, 이 기능을 넣으면 모병량은 늘 표준입니다.`r`n`r`n체크를 끄면 원래 COST 설정으로 돌아갑니다. 이 기능을 켜고 시작한 세이브의 COST 설정은 다르게 읽힐 수 있습니다." }
+  @{ id='hn'; g='f'; n='이름 한글 입력'; a='발탁·신무장 이름 칸'; def=$true
+     t="발탁한 무장이나 신무장의 이름 칸에 한글을 그대로 칠 수 있습니다. 뷁어로 바꿔 넣지 않아도 되고, 뷁어로 치던 방식도 그대로 됩니다.`r`n`r`n성 2글자, 이름 2글자까지입니다. 웝, 흇, 힁, 힝은 게임 글꼴에 없어서 들어가지 않습니다. 한국어 윈도우에서만 됩니다.`r`n`r`n일본판 San12PK.exe가 함께 있으면 그쪽에도 넣습니다.`r`n`r`n따로 나온 «이름 한글 입력 패치»를 이미 켰다면 그대로 이어서 쓰면 됩니다." }
+  @{ id='dr'; g='f'; n='일기토 등용 이벤트'; a='한 달에 8% 확률'; def=$false; keep=$true
+     t="우리 무장이 같은 도시의 재야 무장에게 일기토 도전을 받습니다. 이기면 그 무장이 우리 편이 되고, 지거나 비기면 이웃 도시로 떠납니다. 도전은 거절할 수 있습니다.`r`n`r`n내 차례가 시작될 때 한 달에 8% 확률로 일어나고, 무력 75 이상, 충성 90 이상인 우리 무장이 나섭니다. 하던 세이브에서도 나옵니다.`r`n`r`n게임 진행을 바꾸는 기능이라 처음에는 꺼져 있습니다.`r`n`r`n따로 나온 «일기토 등용 이벤트 패치»를 이미 켰다면 그 값(확률 등)을 그대로 둡니다." }
 )
 $byId = @{}; foreach ($o in $opts) { $byId[$o.id] = $o }
 
@@ -133,7 +137,7 @@ $lbName = New-Object System.Windows.Forms.Label; $lbName.Font = New-Object Syste
 $tbText = New-Object System.Windows.Forms.TextBox; $tbText.Multiline = $true; $tbText.ReadOnly = $true; $tbText.BorderStyle = 'None'; $tbText.BackColor = $pn.BackColor; $tbText.TabStop = $false; $tbText.ScrollBars = 'None'
 $tbText.Anchor = 'Top,Bottom,Left,Right'; $pn.Controls.Add($tbText)
 $lbBase = New-Object System.Windows.Forms.Label; $lbBase.ForeColor = $cGrey; $lbBase.Font = New-Object System.Drawing.Font('Malgun Gothic', 8.5)
-$lbBase.Text = "항상 들어가는 것: 진양 서쪽 관문, 출진 미리보기 튕김 수정, 전투 AI 수정`r`n일본판 San12PK.exe에는 고르기가 적용되지 않습니다. 대전맵 5곳만 들어갑니다."
+$lbBase.Text = "항상 들어가는 것: 진양 서쪽 관문, 출진 미리보기 튕김 수정, 전투 AI 수정`r`n일본판 San12PK.exe에는 대전맵 5곳과 이름 한글 입력만 들어갑니다."
 $lbBase.SetBounds((Px 12), ($ph - (Px 80)), ($pw - (Px 24)), (Px 72)); $lbBase.Anchor = 'Bottom,Left,Right'; $pn.Controls.Add($lbBase)
 
 # 첫 그림: 창을 열면 오른쪽 칸 전체를 덮고, 목록에서 항목을 누르면 사라진다. 칸 비율이 다르면 남는 자리는 그림 아래쪽의 어두운 색
@@ -292,7 +296,7 @@ function FinishJob() {
   if ($S.base -eq 'unknown' -or (-not $S.jpOnly -and $S.cur.Count -ne $opts.Count)) { throw '상태를 다 읽지 못했습니다.' }
   foreach ($o in $opts) {
     $c = $S.cur[$o.id]
-    $S.on[$o.id] = [bool]$(if ($S.jpOnly) { $false } elseif ($S.lock[$o.id]) { $c -eq 'on' } elseif ($S.base -eq 'off') { $o.def } else { $c -eq 'on' -or $c -eq 'part' })
+    $S.on[$o.id] = [bool]$(if ($S.jpOnly) { $false } elseif ($S.lock[$o.id]) { $c -eq 'on' } elseif ($S.base -eq 'off') { $o.def -or ($o.keep -and $c -eq 'on') } else { $c -eq 'on' -or $c -eq 'part' })
   }
   $S.ready = $true; $S.busy = $false; Refresh-View; Redraw
   switch ($S.after) {
@@ -325,7 +329,7 @@ $gv.Add_CellClick({ param($src, $e)
 $gv.Add_CellDoubleClick({ param($src, $e) if ($e.RowIndex -ge 0 -and $e.ColumnIndex -gt 0) { Toggle $gv.Rows[$e.RowIndex].Tag } })
 $gv.Add_KeyDown({ param($src, $e) if ($e.KeyCode -eq 'Space' -and $gv.CurrentRow) { $e.Handled = $true; Toggle $gv.CurrentRow.Tag } })
 $gv.Add_SelectionChanged({ if ($S.shown -and $gv.SelectedRows.Count -gt 0 -and $gv.SelectedRows[0].Tag) { ShowDetail $gv.SelectedRows[0].Tag } })
-$btDef.Add_Click({ SetChecks { param($o) $o.def } })
+$btDef.Add_Click({ SetChecks { param($o) $o.def -or ($o.keep -and $S.cur[$o.id] -eq 'on') } })
 $btGo.Add_Click({ if ($S.ready) { DoApply } else { LoadStatus '' } })
 $btOff.Add_Click({ DoRestore })
 $btGame.Add_Click({
