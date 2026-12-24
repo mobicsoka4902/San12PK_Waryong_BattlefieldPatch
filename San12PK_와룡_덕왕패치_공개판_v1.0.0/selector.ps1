@@ -103,7 +103,7 @@ $S = @{ src=''; gridErr=0; view=''; game=''; cur=@{}; on=@{}; lock=@{}; base='un
 # ---- 창 ----
 [System.Windows.Forms.Application]::EnableVisualStyles()
 # 화면 배율(125%, 150% 등)에서 글자가 흐려지지 않게 한다. 아래 자리·크기는 100% 기준으로 적고 $dpiK 를 곱해 쓴다.
-try { Add-Type -Namespace WrSel -Name Dpi -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'; [void][WrSel.Dpi]::SetProcessDPIAware() } catch {}
+try { Add-Type -Namespace WrSel -Name Dpi -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int n);'; [void][WrSel.Dpi]::SetProcessDPIAware() } catch {}
 $dpiK = 1.0; try { $gr0 = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero); $dpiK = $gr0.DpiX / 96.0; $gr0.Dispose() } catch {}
 function Px([double]$v) { [int][Math]::Round($v * $dpiK) }
 $cInk = [System.Drawing.Color]::FromArgb(27, 27, 27); $cGrey = [System.Drawing.Color]::FromArgb(95, 95, 95)
@@ -170,7 +170,7 @@ function FlowInstall([int]$iw) {
   function Row($ctl, [int]$gap) { $h = $ctl.GetPreferredSize((New-Object System.Drawing.Size($w, 0))).Height + (Px 2); $ctl.SetBounds($m, $script:insY, $w, $h); $script:insY += $h + (Px $gap) }
   Row $inTitle 8; Row $inText 12
   $inFile.SetBounds($m, ($script:insY + (Px 3)), ($w - (Px 114)), (Px 26)); $inPick.SetBounds(($iw - $m - (Px 108)), $script:insY, (Px 108), (Px 32)); $script:insY += Px 46
-  $inCostL.SetBounds($m, $script:insY, (Px 160), (Px 26)); $inCost.SetBounds(($m + (Px 164)), $script:insY, [Math]::Min((Px 150), ($w - (Px 164))), (Px 26)); $script:insY += Px 31
+  $inCostL.SetBounds($m, $script:insY, (Px 144), (Px 26)); $inCost.SetBounds(($m + (Px 146)), $script:insY, [Math]::Min((Px 150), ($w - (Px 146))), (Px 26)); $script:insY += Px 31
   Row $inNote 12; Row $inWb 2; Row $inWbN 14
   $inGo.SetBounds($m, $script:insY, (Px 150), (Px 38)); $script:insY += Px 50
   Row $inTail 8
@@ -436,7 +436,13 @@ $form.Add_FormClosing({ param($src, $e) if ($S.busy -and $S.kind -ne 'status') {
 $form.Add_Resize({ if ($S.shown -and $S.sel) { Redraw } })
 $pn.Add_Resize({ if ($S.view -eq 'install') { LayInstall } })
 $form.Add_Shown({
+  # 적용.bat 이 콘솔을 숨기려고 넘긴 "숨김"은 이 프로그램이 처음 보이는 창에 먹는다. 한 번 더 보이게 하면 풀린다
+  try { [void][WrSel.Dpi]::ShowWindow($form.Handle, 5) } catch {}
   $form.Activate(); $gv.CurrentCell = $rowOf['mj'].Cells[1]; if ($S.view -eq 'first') { $gv.ClearSelection() }; $S.shown = $true
   if (-not $S.game) { $S.game = FindGame }; LoadStatus '' })
 $S.sel = 'mj'; Refresh-View; if (-not (ShowFirst)) { ShowDetail 'mj' }
-if (-not $NoShow) { [System.Windows.Forms.Application]::Run($form) }
+if (-not $NoShow) {
+  # 위와 같은 까닭: 안 보이는 작은 창을 먼저 띄웠다 닫아 "숨김"을 거기에 쓰게 한다
+  try { $f0 = New-Object System.Windows.Forms.Form; $f0.ShowInTaskbar = $false; $f0.Opacity = 0; $f0.FormBorderStyle = 'None'; $f0.StartPosition = 'Manual'; $f0.SetBounds(-3000, -3000, 1, 1); $f0.Show(); $f0.Close(); $f0.Dispose() } catch {}
+  [System.Windows.Forms.Application]::Run($form)
+}
