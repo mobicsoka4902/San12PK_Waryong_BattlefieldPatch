@@ -42,6 +42,10 @@ function Why($r) {
   # 멈춘 까닭: 멈춤/오류/ERROR 줄, 없으면 마지막 줄
   $x = @($r.text | Where-Object { $_ -match '^(멈춤|오류|ERROR|Error)' } | Select-Object -First 1)
   if (-not $x) { $x = @($r.text | Where-Object { $_ } | Select-Object -Last 1) }
+  if ([string]$x[0] -match '다른 프로세스에서 사용|used by another process') {
+    $f = $(if ([string]$x[0] -match "([^\\/'""]+\.\w+)['""]") { "«$($Matches[1])» 파일을" } else { '게임 파일을' })
+    return "다른 프로그램이 $f 쓰고 있습니다. 게임과 편집 프로그램을 끈 뒤 다시 해 주세요"
+  }
   return ((([string]$x[0]) -replace '^(멈춤|오류|ERROR|Error)( \(unexpected\))?: *', '') -replace ' *(아무것도 바꾸지 않았습니다|Nothing changed)\.', '').TrimEnd(' ', '.')
 }
 function KitState($p) {
