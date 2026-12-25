@@ -1,10 +1,9 @@
-﻿# 삼국지12 PK 와룡패치(CostModZ) 덕왕패치 공개판 v1.0.0 (발탁 랜덤 패치 v1.6.9 · 포로 보물 몰수 포함) — 적용 / 되돌리기
+﻿# 삼국지12 PK 와룡패치(CostModZ) 전장패치 공개판 v1.0.0 (신 맵 단독판) — 적용 / 되돌리기
 #   게임 자료는 들어 있지 않습니다. 내 게임의 원본 파일을 읽어 바뀐 부분만 이 묶음의 data 폴더에서 가져와 조립합니다.
-#   적용.bat      : 넣을 것을 고르는 창(selector.ps1)을 엶. 그 창이 이 파일을 -Pick 과 함께 부름
-#   이 파일       : 게임 파일을 검사한 뒤 고른 것만 적용 (원본은 이 폴더의 backup 에 보관). 발탁 랜덤 패치·보물 몰수 스크립트·코스트 제한 4단계·일기토 등용(CostModZ 전용)과 이름 한글 입력도 같이 넣음
-#   되돌리기.bat  : 전부 원래대로 (발탁 랜덤 패치·보물 몰수 스크립트 포함)
-#   이 파일은 맵과 기본 기능만 다룹니다. 무장, 시나리오, 대기만성 같은 나머지는 run.ps1 이 parts 폴더의 것을 불러 켜고 끕니다.
-#   대기만성이 켜져 있으면 발탁을 빼거나 되돌리기 전에 먼저 꺼야 합니다(run.ps1 은 순서대로 알아서 끕니다).
+#   적용.bat      : 넣을 맵을 고르는 창(selector.ps1)을 엶. 그 창이 run.ps1 을 거쳐 이 파일을 -Pick 과 함께 부름
+#   이 파일       : 게임 파일을 검사한 뒤 고른 맵만 적용 (원본은 이 폴더의 backup 에 보관)
+#   되돌리기.bat  : 전부 원래대로
+#   맵은 덕왕패치 v1.0.0 에 든 것과 같습니다. 덕왕패치가 이미 들어 있으면 알리고 멈춥니다.
 param([switch]$Restore, [string]$Game = '', [string]$Pick = 'default', [switch]$Status, [string]$Out = '')
 # -Pick   : 넣을 것의 이름을 쉼표로 (아래 $optIds). default = 추천대로, all = 전부, none = 고를 수 있는 것은 전부 뺌
 # -Status : 아무것도 바꾸지 않고 지금 상태만 -Out 파일에 적음 (선택 창이 씀)
@@ -287,14 +286,11 @@ $maps = @(
   @{ id='ml'; name='장성'; def=$false; sites=@(@(32867420L,31,200), @(32874644L,31,200), @(32874888L,255,31)) }
   @{ id='gh'; name='팔진'; def=$false; sites=@(@(32887569L,27,255), @(32874904L,255,27)) }
 )
-$featIds = @('bt', 'cls', 'cs', 'hn', 'dr')   # 발탁 랜덤 / 포로 보물 몰수 / 코스트 제한 4단계 / 이름 한글 입력 / 일기토 등용
-$keepIds = @('dr')   # 추천에는 없지만 이미 켜져 있으면 default 가 끄지 않는 것
-$optIds = @($maps | ForEach-Object { $_.id }) + $featIds
+$optIds = @($maps | ForEach-Object { $_.id })
 $want = @{}
 $pickList = @($Pick.ToLower().Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 foreach ($p in $pickList) { if ((@('default', 'all', 'none') + $optIds) -notcontains $p) { throw "-Pick 에 모르는 이름이 있습니다: $p" } }
 foreach ($m in $maps) { $want[$m.id] = ($pickList -contains $m.id) -or ($pickList -contains 'all') -or (($pickList -contains 'default') -and $m.def) }
-foreach ($f in $featIds) { $want[$f] = ($pickList -contains $f) -or ($pickList -contains 'all') -or (($pickList -contains 'default') -and ($keepIds -notcontains $f)) }
 # 일본판 San12PK.exe (1.0.0.7) — 위 $patches 와 같은 내용을 일본판 주소에 맞춘 것.
 #   일본판에는 빈 실행 구역이 없어서 파일 끝에 구역(.s12bf, VA 0x37160000, 40KB)을 덧붙인다.
 #   앞 3줄은 PE 머리(구역 수, 이미지 크기, 구역 표), 나머지는 CostModZ 의 44곳에 대응.
@@ -361,40 +357,8 @@ $patchesJp = @(
   @(584034L,'837D08007525','837D08017425'),
   @(28736064L,'0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000','83F91E720D83F92077080FB681429A1637C383C1F283C8FF83F908E9F9132DC9010201CCCCCCCCCCCCCCCCCCCCCCCCCCC740680100000085DB7407C7406802000000E99F082DC9CCCCCCCCCCCCCCCCCC')
 )
-# 발탁 랜덤 패치 (시골아조씨 님, v1.6.9) — «발탁특기+전법랜덤, 난이도 쉬움, 포로 보물 압수 끔» 으로 고정해 넣음. CostModZ 전용(일본판에는 없음).
-#   발탁랜덤패치.exe v1.6.9 가 원본 CostModZ 에 쓰는 내용을 그대로 옮긴 것: 아래 8곳 + .yingxue 구역 끝의 16KB 블록(data\Baltak_v169.bin).
-#   위 $patches 와 겹치는 자리는 없음(그쪽은 파일 0x1F5DA27 에서 끝나고 블록은 0x1F60000 부터).
-$btOff = 32899072L; $btLen = 16384; $btFile = 'Baltak_v169.bin'
-$btSha = '8F7D761113F7FCEB96E4D5DBCCAA7C6337739E933104BABBAA67E77DB458C263'
-$btZeroSha = '4FE7B59AF6DE3B665B67788CC2F99892AB827EFAE3A467342B3BB4E3BC8E5BFE'   # 0 으로 찬 16384바이트
-$patchesBt = @(
-  @(1591920L,'3DDB050000','E91FCAFD36'),
-  @(1708928L,'558BEC83E4F8','E98D1BFC3690'),
-  @(28723136L,'8387B00000009C','E9F3B83F009090'),
-  @(28742522L,'E988EF3BC9','E9FA6C3F00'),
-  @(28744960L,'C7042472756C65','E95B633F009090'),
-  @(28745465L,'053F5B4837','E94E7B3F00'),
-  @(28745504L,'0FB60C3183E941','E9707B3F009090'),
-  @(28746326L,'83C41061C3','E9AB783F00')
-)
-# 포로 보물 몰수 스크립트 (SRX 님) — 매달 초, 포로가 가진 보물을 가둔 세력의 군주에게 넘김. CostModZ 의 규칙 엔진(SystemCLS.dll)이 읽음.
-$clsFile = '1. 와룡특기_포로보물몰수.cls'; $clsSha = '31E78A5DA0B1C7B04CE62DD02D08F6B015424603EA361E2576F38C1D7527D6BB'
-$clsHook = @(285714L, 'E88996D236')   # CostModZ 가 규칙 엔진을 부르는 자리(있어야 스크립트가 돎)
-# 코스트 제한 4단계 — 새 게임 설정의 «COST제한» 보기 4개를 단계 4개(25/50, 30/50, 35/70, 40/80)로 바꿈. CostModZ.exe 2곳 + rules\Scenario0.dc 2곳.
-#   exe 0x1B698E0: 설정 값(0~3)으로 dc 의 표(0x147E00, 한 줄 = 내 출진·내 전체·컴퓨터 출진·컴퓨터 전체)에서 네 값을 읽음
-#   exe 0x196CF1 : 같은 설정 칸을 원래 게임의 «모병량»이 아직 읽어서, 모병량은 늘 표준이 되게 함
-$patchesCs = @(
-  @(28743904L,'8BD0F6C201740D8B41180104248B411C01442404F6C202740E8B4120014424088B41240144240C','C1E0048D9000DE4A378B028904248B4204894424048B4208894424088B420C8944240C90909090'),
-  @(1666289L,'75','EB')
-)
-$patchesDc = @(
-  @(1342976L,('00' * 64),'190000003200000019000000320000001E000000320000001E000000320000002300000046000000230000004600000028000000500000002800000050000000'),
-  @(1343168L,'8AEE967B434F535400000000000000008EA990A897CDE4DD2092C789C600000091BC90A897CDE4DD2092C789C60000002096CD8A952092C789C6000000000000','434F53542032352F3530000000000000434F53542033302F3530000000000000434F53542033352F3730000000000000434F53542034302F3830000000000000')
-)
-# 이름 한글 입력 — 이름 칸에 한글을 그대로 치게 함. 따로 내놓은 «이름 한글 입력 패치» v1.1 과 바이트가 같아서, 그것으로 켠 것도 알아보고 끌 수 있다.
-#   CostModZ: 글자 처리 5바이트 + 빈 자리 코드·글자표. 일본판: 5바이트 + 파일 끝 구역(.hangul). 일본판 구역은 $patchesJp 를 넣은 판과 원본에서 놓이는 자리가 다르다.
-$hnOld = '6685C97418'; $hnHead = '558BEC8BC18B0DECF4B4033981A4052D00757B8B55080FB748708A521C885508'
-$hnCaveOff = 0x1F56400L; $hnHook = @(0x331FE0L, 'E91B58E236'); $hnHeadOff = 0x331FC0L
+# 이름 한글 입력 — 이 묶음에는 없음. 따로 켠 «이름 한글 입력 패치»가 일본판 exe 에 들어 있으면 알아보고 그대로 남기려고 읽는 값만 둔다.
+$hnOld = '6685C97418'
 $hnJpHead = '558BEC8BC18B0DEC04B5033981A4052D00757B8B55080FB748708A521C885508'
 $hnJpKinds = @(
   @{ len=28696400; raw=28696576; tab=704; cnt=@('0400','0500'); img=@('0000D636','0020D636'); hook='E90BD1A236'; file='hangul_jp_a.bin'
@@ -402,18 +366,9 @@ $hnJpKinds = @(
   @{ len=28737536; raw=28737536; tab=744; cnt=@('0500','0600'); img=@('00A0D636','00C0D636'); hook='E90B71A336'; file='hangul_jp_b.bin'
      sec='2E68616E67756C000020000000A0D636001400000080B60100000000000000000000000020000060' }
 )
-# 일기토 등용 이벤트 — 따로 내놓은 «일기토 등용 이벤트 패치» v1.0 과 같은 것. CostModZ 끝에 구역(.duelrec)을 덧붙이고 두 곳을 그 구역으로 잇는다.
-#   이미 켜져 있으면 값(확률 등)을 그대로 둔다. 새로 넣을 때는 추천 값(한 달 8%, 무력 75, 충성 90, 못 찾은 재야도 나옴).
-$drHooks = @(@{ off=0x3080C9; old='E8F26F0100'; new='E83243E636' }, @{ off=0x42640; old='558BEC538B5D0C'; new='E9BEA212379090' })
-$drName = '2E6475656C726563'; $drVSize = 0x12000; $drBaseLen = 0x1F6AC00; $drBaseImg = 0x3716CBF2; $drBaseVa = 0x3756D000; $drCfg = 0x2508; $drCfgLen = 20
-$drCfgDef = '080000004B0000005A0000000100000000000000'
-# 위 두 기능의 자료 파일
 $featFiles = @{
-  'hangul_cave.bin' = '7CC49FF55A431DC71F295DEA0D56CBA0CF71E3C06B5F99F994956897550E8535'
   'hangul_jp_a.bin' = '5718C52D51D44CC94010C28747EB78D8610FF4AB31280495A99F61008B34F9A9'
   'hangul_jp_b.bin' = 'E6C5DC2DB1F96A529D28F0C241346C679C6F6B6E8D127A894CBE539F229FE772'
-  'duel_section.bin' = '44AA96F310F00B986E870A869A387D123C11E831E6133A37AB2451BB504422AB'
-  'duel_reloc.bin' = '2C8C4C990B5F14DC376D9E68F6C3A85BCEA613CF547981FE86906BCF7E09C69A'
 }
 $exe = Join-Path $game $exeName; $jpExe = Join-Path $game $jpName
 $hasCm = Test-Path -LiteralPath $exe; $hasJp = Test-Path -LiteralPath $jpExe
@@ -470,41 +425,6 @@ function MapState($m) {
   foreach ($s in $m.sites) { $v = (ReadAt $exe $s[0] 1)[0]; if ($v -eq $s[1]) { $a++ } elseif ($v -eq $s[2]) { $z++ } }
   if ($a -eq $m.sites.Count) { return 'on' } elseif ($z -eq $m.sites.Count) { return 'off' } else { return 'part' }
 }
-function BtState() {
-  # CostModZ 의 발탁 패치 자리 상태: orig(전부 원본) / new(전부 이 패치의 것) / part(원본과 이 패치의 것이 섞임 = 쓰다 만 상태) / other(다른 설정·다른 판)
-  $o = 0; $n = 0
-  foreach ($pt in $patchesBt) {
-    $cur = Hex (ReadAt $exe $pt[0] ($pt[1].Length/2))
-    if ($cur -eq $pt[1]) { $o++ } elseif ($cur -eq $pt[2]) { $n++ } else { return 'other' }
-  }
-  $bh = HashOf (ReadAt $exe $btOff $btLen)
-  if ($bh -eq $btZeroSha) { $o++ } elseif ($bh -eq $btSha) { $n++ } else { return 'other' }
-  if ($n -eq 0) { return 'orig' } elseif ($o -eq 0) { return 'new' } else { return 'part' }
-}
-function ClsState() {
-  # 보물 몰수 스크립트 상태: noengine(규칙 엔진이 없어 넣어도 안 돎) / absent / ours / other(같은 이름인데 내용이 다름)
-  if ((Hex (ReadAt $exe $clsHook[0] ($clsHook[1].Length/2))) -ne $clsHook[1]) { return 'noengine' }
-  if (-not (Test-Path -LiteralPath (Join-Path $game 'SystemCLS.dll'))) { return 'noengine' }
-  $cp = [System.IO.Path]::Combine($game, 'rules', 'CLS', 'Scenario0', $clsFile)
-  if (-not (Test-Path -LiteralPath $cp)) { return 'absent' }
-  if ((HashOf ([System.IO.File]::ReadAllBytes($cp))) -eq $clsSha) { return 'ours' } else { return 'other' }
-}
-function CsState() {
-  # 코스트 제한 4단계 상태: nodc(rules\Scenario0.dc 없음) / orig / new / part(섞임 = 쓰다 만 상태) / other(다른 내용 = 손대지 않음)
-  $dcp = [System.IO.Path]::Combine($game, 'rules', 'Scenario0.dc')
-  if (-not (Test-Path -LiteralPath $dcp)) { return 'nodc' }
-  if ((Get-Item -LiteralPath $dcp).Length -lt 1343232) { return 'other' }
-  $o = 0; $n = 0
-  foreach ($pt in $patchesCs) {
-    $cur = Hex (ReadAt $exe $pt[0] ($pt[1].Length/2))
-    if ($cur -eq $pt[1]) { $o++ } elseif ($cur -eq $pt[2]) { $n++ } else { return 'other' }
-  }
-  foreach ($pt in $patchesDc) {
-    $cur = Hex (ReadAt $dcp $pt[0] ($pt[1].Length/2))
-    if ($cur -eq $pt[1]) { $o++ } elseif ($cur -eq $pt[2]) { $n++ } else { return 'other' }
-  }
-  if ($n -eq 0) { return 'orig' } elseif ($o -eq 0) { return 'new' } else { return 'part' }
-}
 $featData = @{}
 function LoadFeat() {
   foreach ($n in $featFiles.Keys) {
@@ -520,32 +440,6 @@ function SameAt([byte[]]$d, [long]$off, [byte[]]$b) {
   return $true
 }
 function PutHex([byte[]]$d, [long]$off, [string]$h) { $v = FromHex $h; [Array]::Copy($v, 0, $d, $off, $v.Length) }
-function HnState() {
-  # 이름 한글 입력(CostModZ): orig / new / part(쓰다 만 상태) / other
-  if ((Hex (ReadAt $exe $hnHeadOff ($hnHead.Length/2))) -ne $hnHead) { return 'other' }
-  $h = Hex (ReadAt $exe $hnHook[0] 5); $cv = $featData['hangul_cave.bin']; $cb = ReadAt $exe $hnCaveOff $cv.Length
-  $cz = SameAt $cb 0 (New-Object byte[] $cv.Length); $cn = SameAt $cb 0 $cv
-  if ($h -eq $hnOld -and $cz) { return 'orig' }
-  if ($h -eq $hnHook[1] -and $cn) { return 'new' }
-  if ($h -eq $hnOld -and $cn) { return 'part' }
-  return 'other'
-}
-function HnFont() {
-  # 한글 글꼴이 있는지. 없거나 원래 일본판 글꼴이면 한글 대신 한자가 나온다(«가나다라» 네 글자 그림을 원래 글꼴과 견줌)
-  $fp = [System.IO.Path]::Combine($game, 'PK', 'Font', 'F_FONTJ.s12'); if (-not (Test-Path -LiteralPath $fp)) { return $false }
-  $fl = (Get-Item -LiteralPath $fp).Length; $jpn = 0
-  foreach ($g in @(@(201080, '747A200F2FDB2D92'), @(582080, '3599D6711474C4C1'), @(500080, '58B0D51570F32E87'), @(714680, '5E2398EDEF48D603'))) {
-    if ($fl -ge $g[0] + 200 -and (HashOf (ReadAt $fp $g[0] 200)).StartsWith($g[1])) { $jpn++ }
-  }
-  return ($jpn -lt 4)
-}
-function HnSet([bool]$on) {
-  # 코드·글자표를 먼저 쓰고 잇는 곳을 나중에(끌 때는 거꾸로). 중간에 멈춰도 게임은 원래대로 돈다
-  $cv = $featData['hangul_cave.bin']
-  if ($on) { WriteAt $exe $hnCaveOff $cv; WriteAt $exe $hnHook[0] (FromHex $hnHook[1]) }
-  else { WriteAt $exe $hnHook[0] (FromHex $hnOld); WriteAt $exe $hnCaveOff (New-Object byte[] $cv.Length) }
-  if ((HnState) -ne $(if ($on) { 'new' } else { 'orig' })) { throw '이름 한글 입력 쓰기 확인 실패' }
-}
 function HnJpKind([byte[]]$d, [int]$q) {
   # 일본판이 한글 입력을 넣은 판($q=1) / 뺀 판($q=0)이면 그 종류를 돌려준다
   if (-not (SameAt $d 0x3322D0 (FromHex $hnJpHead))) { return $null }
@@ -564,65 +458,6 @@ function HnJpBuild([byte[]]$d, [bool]$on) {
   else { $b = New-Object byte[] $k.len; [Array]::Copy($d, $b, $k.len); $q = 0; PutHex $b $k.tab ('00' * 40); PutHex $b 0x3322F0 $hnOld }
   PutHex $b 302 $k.cnt[$q]; PutHex $b 376 $k.img[$q]
   return ,$b
-}
-function U32At([byte[]]$b, [long]$o) { return [long][BitConverter]::ToUInt32($b, $o) }
-function PutU32([byte[]]$b, [long]$o, [long]$v) { [Array]::Copy([BitConverter]::GetBytes([uint32]($v -band 0xFFFFFFFFL)), 0, $b, $o, 4) }
-function PageUp([long]$v) { return [long]([Math]::Ceiling($v / 4096.0) * 4096) }
-function DrInfo([byte[]]$d) {
-  # 일기토 등용이 놓인(또는 놓일) 자리와 상태: orig / new / other
-  $i = @{ state='other' }
-  if ($d.Length -lt $drBaseLen -or ($d.Length % 512) -ne 0) { return $i }
-  $pe = [BitConverter]::ToInt32($d, 0x3C); if ($pe -lt 0x40 -or $pe -gt 0x200 -or (U32At $d $pe) -ne 0x4550) { return $i }
-  $tab = $pe + 24 + [BitConverter]::ToUInt16($d, $pe + 20); $n = [int][BitConverter]::ToUInt16($d, $pe + 6)
-  if ($n -lt 6 -or $n -gt 9 -or $tab + 40 * ($n + 1) -gt 0x400) { return $i }
-  $k = -1; for ($j = 6; $j -lt $n; $j++) { if (SameAt $d ($tab + 40 * $j) (FromHex $drName)) { $k = $j } }
-  $sec = [byte[]]$featData['duel_section.bin'].Clone(); PutHex $sec $drCfg $drCfgDef
-  if ($k -ge 0) {
-    $s = $tab + 40 * $k; $rva = U32At $d ($s + 12); $raw = U32At $d ($s + 20)
-    if ((U32At $d ($s + 8)) -ne $drVSize -or (U32At $d ($s + 16)) -ne $sec.Length -or $raw + $sec.Length -gt $d.Length) { return $i }
-  } else {
-    $s = $tab + 40 * $n; $rva = PageUp ((U32At $d ($s - 28)) + [Math]::Max((U32At $d ($s - 32)), (U32At $d ($s - 24)))); $raw = [long]$d.Length
-    if ($raw -ne (U32At $d ($s - 20)) + (U32At $d ($s - 24)) -or -not (SameAt $d $s (New-Object byte[] 40))) { return $i }
-  }
-  # 놓이는 자리에 맞춰 주소를 옮긴다
-  $mv = $rva + 0x400000L - $drBaseVa; $rel = $featData['duel_reloc.bin']
-  if ($mv -ne 0) { for ($j = 0; $j -lt $rel.Length; $j += 4) { $o = [BitConverter]::ToInt32($rel, $j); $g = 1; if ($o -lt 0) { $o = -$o; $g = -1 }; PutU32 $sec $o ((U32At $sec $o) + $g * $mv) } }
-  $hk = @(); $isOld = $true; $isNew = ($k -ge 0)
-  foreach ($h in $drHooks) {
-    $x = FromHex $h.new; PutU32 $x 1 ((U32At $x 1) + $mv); $hk += ,$x
-    if (-not (SameAt $d $h.off (FromHex $h.old))) { $isOld = $false }; if (-not (SameAt $d $h.off $x)) { $isNew = $false }
-  }
-  if ($isNew) {
-    # 코드가 같은지 본다. 값(확률 등) 칸은 달라도 된다
-    $cur = New-Object byte[] $sec.Length; [Array]::Copy($d, $raw, $cur, 0, $sec.Length); [Array]::Copy($sec, $drCfg, $cur, $drCfg, $drCfgLen); $isNew = SameAt $cur 0 $sec
-  }
-  $i = @{ state=$(if ($isOld) { 'orig' } elseif ($isNew) { 'new' } else { 'other' }); pe=$pe; n=$n; k=$k; s=$s; rva=$rva; raw=$raw; sec=$sec; hk=$hk }
-  return $i
-}
-function DrSet([bool]$on) {
-  $d = [System.IO.File]::ReadAllBytes($exe); $i = DrInfo $d; $secLen = $i.sec.Length
-  if ($i.state -ne $(if ($on) { 'orig' } else { 'new' })) { throw '일기토 등용 자리의 내용이 예상과 다릅니다.' }
-  if ($on) {
-    if ($i.k -lt 0) {
-      $b = New-Object byte[] ($d.Length + $secLen); [Array]::Copy($d, $b, $d.Length)
-      PutHex $b $i.s $drName; PutU32 $b ($i.s + 8) $drVSize; PutU32 $b ($i.s + 12) $i.rva; PutU32 $b ($i.s + 16) $secLen; PutU32 $b ($i.s + 20) $i.raw; PutU32 $b ($i.s + 36) 0xE00000E0L
-      $b[$i.pe + 6] = [byte]($i.n + 1); PutU32 $b ($i.pe + 80) ($i.rva + $drVSize)
-    } else { $b = [byte[]]$d.Clone() }
-    [Array]::Copy($i.sec, 0, $b, $i.raw, $secLen)
-    for ($j = 0; $j -lt 2; $j++) { [Array]::Copy($i.hk[$j], 0, $b, $drHooks[$j].off, $i.hk[$j].Length) }
-  } else {
-    if ($i.k -eq $i.n - 1 -and $i.raw + $secLen -eq $d.Length) {
-      $b = New-Object byte[] $i.raw; [Array]::Copy($d, $b, $i.raw); PutHex $b $i.s ('00' * 40); $b[$i.pe + 6] = [byte]($i.n - 1)
-      if ($i.n -eq 7) { PutU32 $b ($i.pe + 80) $drBaseImg } else { PutU32 $b ($i.pe + 80) (PageUp ((U32At $d ($i.s - 28)) + [Math]::Max((U32At $d ($i.s - 32)), (U32At $d ($i.s - 24))))) }
-    } else { $b = [byte[]]$d.Clone() }   # 뒤에 다른 패치의 구역이 있으면 잇는 곳만 되돌리고 구역은 쓰지 않는 채로 둔다
-    foreach ($h in $drHooks) { PutHex $b $h.off $h.old }
-  }
-  $wantSha = HashOf $b
-  # 통째로 쓰다 멈추면 게임이 안 켜지므로 임시 이름으로 다 쓴 뒤 바꾼다
-  $tmp = "$exe.tmp"; [System.IO.File]::WriteAllBytes($tmp, $b)
-  if ((HashOf ([System.IO.File]::ReadAllBytes($tmp))) -ne $wantSha) { throw '일기토 등용 쓰기 확인 실패' }
-  [System.IO.File]::Copy($tmp, $exe, $true); if ((HashOf ([System.IO.File]::ReadAllBytes($exe))) -ne $wantSha) { throw "일기토 등용 쓰기 확인 실패. 게임이 안 켜지면 $tmp 를 $exeName 이름으로 바꿔 주세요." }
-  Remove-Item -LiteralPath $tmp -Force
 }
 function TocOf($path, [int]$idx) {
   $b = ReadAt $path 0 16
@@ -971,7 +806,7 @@ function Clash([string]$file, [string]$what) { if (-not $clash.Contains($file)) 
 function ClashText() {
   $l = @($clash.Keys | ForEach-Object { "- $_ : $($clash[$_])" }) -join '¶'
   if ($Restore -or $en -gt 0 -or $arcCur -eq $arcSha) { return "다른 모드와 겹쳐서 멈췄습니다. 이 패치를 넣은 뒤에 다른 모드가 같은 자리를 바꿔서, 고쳐 넣거나 되돌릴 수 없습니다. 아무것도 바꾸지 않았습니다.¶¶겹치는 파일¶$l¶¶나중에 넣은 그 모드를 먼저 뺀 뒤 다시 해 주세요." }
-  return "다른 모드와 겹쳐서 멈췄습니다. 아무것도 바꾸지 않았습니다.¶¶겹치는 파일¶$l¶¶덕왕패치가 꼭 써야 하는 자리라 이것만 빼고 넣을 수는 없습니다. 다른 맵 모드나 발탁패치 v2.2.0 이 들어 있거나 와룡패치의 판이 다르면 이렇게 됩니다.¶그 모드를 먼저 빼거나, 깔린 모드가 많으면 게임 폴더를 따로 하나 더 두고 그쪽에 넣는 것을 권합니다."
+  return "다른 모드와 겹쳐서 멈췄습니다. 아무것도 바꾸지 않았습니다.¶¶겹치는 파일¶$l¶¶맵을 읽는 데 꼭 써야 하는 자리라 이것만 빼고 넣을 수는 없습니다. 다른 맵 모드나 발탁패치 v2.2.0 이 들어 있거나 와룡패치의 판이 다르면 이렇게 됩니다.¶그 모드를 먼저 빼거나, 깔린 모드가 많으면 게임 폴더를 따로 하나 더 두고 그쪽에 넣는 것을 권합니다."
 }
 if (-not $Restore) {
   # 이전 판(v0.1.3 이하, v0.1.4 시험판)이 적용돼 있으면 다른 검사보다 먼저 알린다.
@@ -993,35 +828,7 @@ if (-not $Restore) {
   }
 }
 
-function BtOff() {
-  if ($btState -eq 'new' -or $btState -eq 'part') {
-    foreach ($pt in $patchesBt) { WriteAt $exe $pt[0] (FromHex $pt[1]) }
-    WriteAt $exe $btOff (New-Object byte[] $btLen)
-    if ((BtState) -ne 'orig') { throw "$exeName 발탁 랜덤 패치 되돌리기 확인 실패" }
-    Write-Host "되돌림 $exeName 발탁 랜덤 패치"
-  }
-}
-function ClsOff() {
-  if ($clsState -eq 'ours') {
-    $cp = [System.IO.Path]::Combine($game, 'rules', 'CLS', 'Scenario0', $clsFile)
-    Set-ItemProperty -LiteralPath $cp -Name IsReadOnly -Value $false; Remove-Item -LiteralPath $cp -Force
-    Write-Host '삭제 보물 몰수 스크립트'
-  }
-}
-function CsOff() {
-  if ($csState -eq 'new' -or $csState -eq 'part') {
-    $dcp = [System.IO.Path]::Combine($game, 'rules', 'Scenario0.dc')
-    Set-ItemProperty -LiteralPath $dcp -Name IsReadOnly -Value $false
-    # 되돌릴 때는 코드(exe)를 먼저, 표(dc)를 나중에
-    foreach ($pt in $patchesCs) { WriteAt $exe $pt[0] (FromHex $pt[1]) }
-    foreach ($pt in $patchesDc) { WriteAt $dcp $pt[0] (FromHex $pt[1]) }
-    if ((CsState) -ne 'orig') { throw '코스트 제한 4단계 되돌리기 확인 실패' }
-    Write-Host "되돌림 코스트 제한 4단계"
-  }
-}
 
-function HnOff() { if ($hnState -eq 'new' -or $hnState -eq 'part') { HnSet $false; Write-Host '되돌림 이름 한글 입력' } }
-function DrOff() { if ($drState -eq 'new') { DrSet $false; Write-Host '되돌림 일기토 등용' } }
 
 # 1) 검사 — 아무것도 쓰기 전에 전부 확인
 LoadFeat
@@ -1052,7 +859,6 @@ foreach ($it in $items) {
   $plan += ,@{ it=$it; path=$p; toc=$t; state=$st; built=$built }
   Write-Host ("확인 [{0}] {1,-24} 현재: {2}" -f $it.grp, $it.name, $(if ($st -eq 'orig') {'원본'} elseif ($st -eq 'prev') {'이전 판 적용됨'} else {'적용됨'}))
 }
-$btState = 'none'; $clsState = 'none'; $csState = 'none'; $hnState = 'none'; $drState = 'none'; $hnFont = HnFont
 if ($hasCm) {
   if ((Hex (ReadAt $exe 1611360L 5)) -eq 'E99B50FD36') { throw $oldVer }
   $eo = 0; $en = 0; $eb = 0
@@ -1061,26 +867,9 @@ if ($hasCm) {
     if ($cur -eq $pt[1]) { $eo++ } elseif ((BaseHex $pt $cur) -eq $pt[2]) { $en++ } else { $eb++; Clash $exeName '맵을 읽는 코드'; Write-Host ("겹침 $exeName 0x{0:X}" -f $pt[0]) -ForegroundColor Yellow }
   }
   Write-Host "확인 $exeName $($patches.Count)곳  원본 $eo / 적용됨 $en / 다른 내용 $eb"
-  if ((HashOf ([System.IO.File]::ReadAllBytes((Join-Path $data $btFile)))) -ne $btSha) { throw "data\$btFile 파일이 손상됐습니다." }
-  if ((HashOf ([System.IO.File]::ReadAllBytes((Join-Path $data $clsFile)))) -ne $clsSha) { throw "data\$clsFile 파일이 손상됐습니다." }
-  $btState = BtState; $clsState = ClsState; $csState = CsState; $hnState = HnState; $drState = (DrInfo ([System.IO.File]::ReadAllBytes($exe))).state
-  Write-Host ("확인 $exeName 발탁 랜덤 패치 현재: {0}" -f $(switch ($btState) { 'orig' {'원본'} 'new' {'적용됨'} 'part' {'일부만 적용됨'} default {'다른 설정 또는 다른 판'} }))
-  if ($btState -eq 'other') { Write-Host '건너뜀 발탁 랜덤 패치: 발탁랜덤패치 프로그램으로 다른 설정이나 다른 판이 적용돼 있어 그 자리는 손대지 않습니다. (바꾸려면 그 프로그램의 [되돌리기]를 먼저 누른 뒤 다시 실행해 주세요.)' -ForegroundColor Yellow }
-  Write-Host ("확인 보물 몰수 스크립트 현재: {0}" -f $(switch ($clsState) { 'absent' {'없음'} 'ours' {'들어 있음'} 'other' {'같은 이름의 다른 파일이 있음'} default {'규칙 엔진 없음'} }))
-  if ($clsState -eq 'noengine') { Write-Host '건너뜀 보물 몰수 스크립트: 이 실행 파일에 규칙 엔진 연결이 없거나 게임 폴더에 SystemCLS.dll 이 없어 넣어도 동작하지 않습니다.' -ForegroundColor Yellow }
-  if ($clsState -eq 'other') { Write-Host "건너뜀 보물 몰수 스크립트: rules\CLS\Scenario0 에 같은 이름의 다른 파일이 있어 손대지 않습니다." -ForegroundColor Yellow }
-  Write-Host ("확인 코스트 제한 4단계 현재: {0}" -f $(switch ($csState) { 'orig' {'원본'} 'new' {'적용됨'} 'part' {'일부만 적용됨'} 'nodc' {'rules\Scenario0.dc 없음'} default {'다른 내용'} }))
-  if ($csState -eq 'nodc') { Write-Host '건너뜀 코스트 제한 4단계: 게임 폴더에 rules\Scenario0.dc 가 없어 넣지 않습니다.' -ForegroundColor Yellow }
-  if ($csState -eq 'other') { Write-Host '건너뜀 코스트 제한 4단계: 실행 파일이나 rules\Scenario0.dc 의 그 자리 내용이 이 패치가 아는 것과 달라 손대지 않습니다.' -ForegroundColor Yellow }
-  Write-Host ("확인 이름 한글 입력 현재: {0}" -f $(switch ($hnState) { 'orig' {'원본'} 'new' {'적용됨'} 'part' {'일부만 적용됨'} default {'다른 내용'} }))
-  if ($hnState -eq 'other') { Write-Host '건너뜀 이름 한글 입력: 실행 파일의 그 자리 내용이 이 패치가 아는 것과 달라 손대지 않습니다.' -ForegroundColor Yellow }
-  elseif ($hnState -eq 'orig' -and -not $hnFont) { Write-Host '건너뜀 이름 한글 입력: 한글 글꼴(PK\Font\F_FONTJ.s12)이 없어 넣지 않습니다.' -ForegroundColor Yellow }
-  Write-Host ("확인 일기토 등용 현재: {0}" -f $(switch ($drState) { 'orig' {'원본'} 'new' {'적용됨'} default {'다른 내용'} }))
-  if ($drState -eq 'other') { Write-Host '건너뜀 일기토 등용: 실행 파일의 그 자리 내용이 이 패치가 아는 것과 달라 손대지 않습니다.' -ForegroundColor Yellow }
-  if (($pickList -contains 'default') -and $drState -eq 'new') { $want['dr'] = $true }
 }
 # 일본판: 파일 전체 해시로 판정. 이 판이 아니면 이 파일만 건너뜀 (CostModZ 쪽은 계속 진행)
-#   이름 한글 입력(.hangul 구역)이 들어 있으면 그것을 뺀 모양으로 판정하고, 다 바꾼 뒤 다시 넣는다. 한글 입력은 CostModZ 와 함께 고르고, 일본판만 있으면 있던 대로 둔다.
+#   이름 한글 입력(.hangul 구역)이 들어 있으면 그것을 뺀 모양으로 판정하고, 다 바꾼 뒤 다시 넣는다(있던 대로 둔다).
 $jpState = 'none'; $jpBytes = $null; $jpHn = $false; $jpBytesSha = ''
 if ($hasJp) {
   $jb = [System.IO.File]::ReadAllBytes($jpExe); $jCurSha = HashOf $jb
@@ -1094,8 +883,7 @@ if ($hasJp) {
     # 이전 판(old)은 바꾸는 자리가 모두 이 판의 목록 안에 있으므로, 같은 방법으로 이 판으로 올리거나 원본으로 되돌릴 수 있음
     if ((-not $Restore) -and ($jpState -eq 'orig' -or $jpState -eq 'old')) { $jb = JpBuild $jb $true; if ((HashOf $jb) -ne $jpNewSha) { throw "$jpName 조립 결과가 기준과 다릅니다." } }
     if ($Restore -and ($jpState -eq 'new' -or $jpState -eq 'old')) { $jb = JpBuild $jb $false; if ((HashOf $jb) -ne $jpOrigSha) { throw "$jpName 되돌린 결과가 원본과 다릅니다." } }
-    $jpHnWant = $(if (-not $hasCm) { $jpHn } elseif ($Restore) { $false } elseif ($want['hn']) { $jpHn -or $hnFont } else { $false })
-    if ($jpHnWant) { $jb = HnJpBuild $jb $true }
+    if ($jpHn) { $jb = HnJpBuild $jb $true }
     $jpBytesSha = HashOf $jb; if ($jpBytesSha -ne $jCurSha) { $jpBytes = $jb }
   }
   $jb = $null
@@ -1113,20 +901,19 @@ if (Test-Path $arcPath) {
   foreach ($f in [S12Pub]::BadSources($game, $data)) { Clash $f '맵을 만들 때 읽는 원본 자료' }
 }
 if ($clash.Count) { throw (ClashText) }
-# 대기만성 패치(따로 묶음)는 발탁 랜덤 패치 위에서 돈다. 켜져 있으면 발탁을 뺄 수 없다.
-$lbOn = $hasCm -and ((Hex (ReadAt $exe 0x1AE5CD 12)) -eq 'E85D26FB3690909090909090')
+# 이 맵들이 이미 들어 있는데 원본(backup)이 이 폴더에 없으면 다른 묶음(덕왕패치)이나 다른 폴더에서 넣은 것이다.
+# 덕왕패치와 맵 자료가 같아서 게임 파일만 보고는 둘을 가를 수 없으므로 함께 알리고, 읽기만 하고 멈춘다
+$noBak = @($plan | Where-Object { ($_.state -eq 'new' -or $_.state -eq 'prev') -and -not (Test-Path -LiteralPath (Join-Path $bak ($_.it.name + $(if ($_.it.mode -eq 'append') { '.len' } else { '.orig' })))) })
+if ($noBak.Count -gt 0) {
+  $haveMsg = '이미 들어 있음: 이 게임에는 덕왕패치 v1.0.0 이나 다른 폴더의 전장패치가 들어 있습니다. 아무것도 바꾸지 않았습니다.¶¶덕왕패치에는 이 묶음의 맵이 모두 들어 있어서 따로 넣을 필요가 없습니다.¶맵을 켜고 끄거나 되돌리려면 처음 넣은 폴더(backup 폴더가 있는 곳)의 적용.bat 이나 되돌리기.bat 을 써 주세요.'
+  if (-not $Status) { throw $haveMsg }
+  Report "HAVE $haveMsg"; Report 'OK'; exit 0
+}
 if ($Status) {
   # 바꾸지 않고 지금 상태만 적는다. 이름 다음 값: on / off / part / lock(이 패치가 손댈 수 없음) / lockon(들어 있고 뺄 수 없음)
   if ($hasCm) {
     $applied = ($en -gt 0) -and ($eo -eq 0)
     foreach ($m in $maps) { Report ("OPT $($m.id) " + $(if ($applied) { MapState $m } else { 'off' })) }
-    Report ('OPT bt ' + $(if ($btState -eq 'other') {'lock 다른 모드와 겹칩니다: San12PK CostModZ.exe 에 다른 설정이나 다른 판의 발탁 패치가 들어 있습니다'} elseif ($lbOn) {'lockon 대기만성 패치가 쓰고 있어 뺄 수 없습니다'} elseif ($btState -eq 'new') {'on'} elseif ($btState -eq 'part') {'part'} else {'off'}))
-    Report ('OPT cls ' + $(if ($clsState -eq 'noengine') {'lock 게임 폴더에 SystemCLS.dll 이 없어 넣을 수 없습니다'} elseif ($clsState -eq 'other') {'lock 다른 모드와 겹칩니다: rules\CLS\Scenario0 에 같은 이름의 다른 스크립트가 있습니다'} elseif ($clsState -eq 'ours') {'on'} else {'off'}))
-    Report ('OPT cs ' + $(if ($csState -eq 'nodc') {'lock rules\Scenario0.dc 가 없어 넣을 수 없습니다'} elseif ($csState -eq 'other') {'lock 다른 모드와 겹칩니다: San12PK CostModZ.exe 나 rules\Scenario0.dc 의 코스트 제한 자리가 바뀌어 있습니다'} elseif ($csState -eq 'new') {'on'} elseif ($csState -eq 'part') {'part'} else {'off'}))
-    # 일본판 실행 파일이 함께 있는데 한쪽에만 들어 있으면 part
-    $hnOne = ($jpState -ne 'none' -and $jpState -ne 'skip') -and ($jpHn -ne ($hnState -eq 'new'))
-    Report ('OPT hn ' + $(if ($hnState -eq 'other') {'lock 다른 모드와 겹칩니다: San12PK CostModZ.exe 의 이름 입력 자리가 바뀌어 있습니다'} elseif ($hnState -eq 'part' -or $hnOne) {'part'} elseif ($hnState -eq 'new') {'on'} elseif (-not $hnFont) {'lock 와룡패치 한글판의 글꼴(PK\Font\F_FONTJ.s12)이 없어 넣을 수 없습니다'} else {'off'}))
-    Report ('OPT dr ' + $(if ($drState -eq 'other') {'lock 다른 모드와 겹칩니다: San12PK CostModZ.exe 의 같은 자리를 다른 패치가 쓰고 있습니다'} elseif ($drState -eq 'new') {'on'} else {'off'}))
   } else { Report 'JPONLY'; $applied = ($jpState -eq 'new') }
   $done = $applied -and (Test-Path -LiteralPath $arcPath) -and (@($plan | Where-Object { $_.state -ne 'new' }).Count -eq 0)
   $none = (@($plan | Where-Object { $_.state -ne 'orig' }).Count -eq 0) -and -not (Test-Path -LiteralPath $arcPath) -and -not ($hasCm -and $en -gt 0)
@@ -1134,26 +921,6 @@ if ($Status) {
   Report ('BASE ' + $(if ($done) {'on'} elseif ($none) {'off'} else {'part'}))
   Report 'OK'
   exit 0
-}
-if ((-not $Restore) -and $lbOn -and (-not $want['bt'])) {
-  throw '대기만성 패치가 켜져 있어 발탁 랜덤 패치를 뺄 수 없습니다. 적용.bat 의 창에서 대기만성을 먼저 빼 주세요. 아무것도 바꾸지 않았습니다.'
-}
-if (-not $Restore) {
-  # 이전 판이 이미 적용돼 있는데 이 폴더에 그 백업이 없으면, 적용 후 어느 폴더에서도 되돌릴 수 없게 된다 → 쓰기 전에 멈춤
-  $noBak = @()
-  foreach ($p in $plan) {
-    if ($p.state -ne 'new' -and $p.state -ne 'prev') { continue }
-    $ext = $(if ($p.it.mode -eq 'append') { '.len' } else { '.orig' })
-    if (-not (Test-Path -LiteralPath (Join-Path $bak ($p.it.name + $ext)))) { $noBak += $p.it.name }
-  }
-  if ($noBak.Count -gt 0) {
-    if (@($plan | Where-Object { $_.state -eq 'prev' }).Count -gt 0) {
-      throw ('이 패치의 이전 판이 이미 적용돼 있는데, 이 폴더의 backup 에 원본이 없습니다(' + $noBak.Count + '개, 예: ' + $noBak[0] + '). ' +
-             '아무것도 바꾸지 않았습니다. 이전 판을 적용했던 폴더의 되돌리기.bat 을 먼저 실행한 뒤 다시 적용해 주세요.')
-    }
-    throw ('이 판이 이미 적용돼 있는데, 이 폴더의 backup 에 원본이 없습니다(' + $noBak.Count + '개, 예: ' + $noBak[0] + '). ' +
-           '다른 폴더에서 적용한 것으로 보입니다. 아무것도 바꾸지 않았습니다. 처음 적용한 폴더(backup 폴더가 있는 곳)의 적용.bat·되돌리기.bat 을 쓰거나, 그 폴더의 backup 폴더를 이 폴더로 복사한 뒤 다시 실행해 주세요.')
-  }
 }
 $nmBytes = $null
 $arcOk = (Test-Path -LiteralPath $arcPath) -and ($arcCur -eq $arcSha)
@@ -1208,53 +975,14 @@ if (-not $Restore) {
     foreach ($pt in $patches) { $ph = PickedHex $pt; if ((Hex (ReadAt $exe $pt[0] ($ph.Length/2))) -ne $ph) { throw "$exeName 쓰기 확인 실패" } }
     foreach ($m in $maps) { Write-Host ("{0} 맵 {1}" -f $(if ($want[$m.id]) {'켬  '} else {'끔  '}), $m.name) }
     Write-Host "적용 $exeName $($patches.Count)곳"
-    if ($want['bt']) {
-      if ($btState -eq 'orig' -or $btState -eq 'part') {
-        $bb = [System.IO.File]::ReadAllBytes((Join-Path $data $btFile))
-        WriteAt $exe $btOff $bb
-        foreach ($pt in $patchesBt) { WriteAt $exe $pt[0] (FromHex $pt[2]) }
-        if ((BtState) -ne 'new') { throw "$exeName 발탁 랜덤 패치 쓰기 확인 실패" }
-        Write-Host "적용 $exeName 발탁 랜덤 패치 v1.6.9 (특기+전법 랜덤, 쉬움) $($patchesBt.Count)곳 + 블록"
-      } elseif ($btState -eq 'new') { Write-Host '건너뜀 발탁 랜덤 패치 (이미 적용됨)' }
-    } else { BtOff }
-    if ($want['cls']) {
-      if ($clsState -eq 'absent') {
-        $cd = [System.IO.Path]::Combine($game, 'rules', 'CLS', 'Scenario0')
-        New-Item -ItemType Directory -Force -Path $cd | Out-Null
-        Copy-Item -LiteralPath (Join-Path $data $clsFile) -Destination (Join-Path $cd $clsFile)
-        if ((ClsState) -ne 'ours') { throw '보물 몰수 스크립트 쓰기 확인 실패' }
-        Write-Host "적용 보물 몰수 스크립트 (rules\CLS\Scenario0\$clsFile)"
-      } elseif ($clsState -eq 'ours') { Write-Host '건너뜀 보물 몰수 스크립트 (이미 들어 있음)' }
-    } else { ClsOff }
-    if ($want['cs']) {
-      if ($csState -eq 'orig' -or $csState -eq 'part') {
-        $dcp = [System.IO.Path]::Combine($game, 'rules', 'Scenario0.dc')
-        $db = Join-Path $bak 'Scenario0.dc.before'; if (-not (Test-Path -LiteralPath $db)) { Copy-Item -LiteralPath $dcp $db }
-        Set-ItemProperty -LiteralPath $dcp -Name IsReadOnly -Value $false
-        # 표(dc)를 먼저 쓰고 그 표를 읽는 코드(exe)를 나중에 쓴다. 중간에 멈춰도 게임은 원래대로 돈다.
-        foreach ($pt in $patchesDc) { WriteAt $dcp $pt[0] (FromHex $pt[2]) }
-        foreach ($pt in $patchesCs) { WriteAt $exe $pt[0] (FromHex $pt[2]) }
-        if ((CsState) -ne 'new') { throw '코스트 제한 4단계 쓰기 확인 실패' }
-        Write-Host "적용 코스트 제한 4단계 ($exeName 2곳 + rules\Scenario0.dc 2곳)"
-      } elseif ($csState -eq 'new') { Write-Host '건너뜀 코스트 제한 4단계 (이미 적용됨)' }
-    } else { CsOff }
-    if ($want['hn']) {
-      if ($hnState -eq 'part' -or ($hnState -eq 'orig' -and $hnFont)) { HnSet $true; Write-Host "적용 이름 한글 입력 ($exeName)" }
-      elseif ($hnState -eq 'new') { Write-Host '건너뜀 이름 한글 입력 (이미 적용됨)' }
-    } else { HnOff }
-    if ($want['dr']) {
-      if ($drState -eq 'orig') { DrSet $true; Write-Host '적용 일기토 등용 이벤트 (한 달 8%)' }
-      elseif ($drState -eq 'new') { Write-Host '건너뜀 일기토 등용 (이미 적용됨, 값은 그대로)' }
-    } else { DrOff }
   }
   if ($jpBytes) {
     $jbk = Join-Path $bak ($jpName + '.before'); if ($jpState -eq 'orig' -and -not (Test-Path -LiteralPath $jbk)) { Copy-Item -LiteralPath $jpExe $jbk }
     Set-ItemProperty -LiteralPath $jpExe -Name IsReadOnly -Value $false
     [System.IO.File]::WriteAllBytes($jpExe, $jpBytes)
     if ((HashOf ([System.IO.File]::ReadAllBytes($jpExe))) -ne $jpBytesSha) { throw "$jpName 쓰기 확인 실패" }
-    Write-Host "적용 $jpName $($patchesJp.Count - 3)곳 (끝에 구역 덧붙임)$(if ($jpHnWant) { ', 이름 한글 입력' })"
+    Write-Host "적용 $jpName $($patchesJp.Count - 3)곳 (끝에 구역 덧붙임)"
   } elseif ($jpState -eq 'new') { Write-Host "건너뜀 $jpName (이미 적용됨)" }
-  if ($jpState -ne 'none' -and $jpState -ne 'skip') { Write-Host "참고: 발탁 랜덤 패치, 보물 몰수, 코스트 제한 4단계, 일기토 등용은 $exeName 에만 들어갑니다($jpName 에는 없음)." }
   Write-Host ''; Write-Host '적용 완료.' -ForegroundColor Green
 } else {
   # 되돌리기 전 검사 — 백업이 하나라도 없거나 틀리면 아무것도 쓰지 않고 멈춤 (반만 되돌아가는 것을 막음)
@@ -1276,18 +1004,13 @@ if (-not $Restore) {
   }
   if ($miss.Count -gt 0) {
     throw ("되돌리는 데 필요한 백업이 이 폴더의 backup 에 없습니다 ($($miss.Count)개, 예: $($miss[0])). " +
-           '아무것도 바꾸지 않았습니다. 패치를 처음 적용한 폴더(backup 폴더가 있는 곳)의 되돌리기.bat 을 실행해 주세요.')
+           '아무것도 바꾸지 않았습니다. 이 맵들을 처음 넣은 폴더(backup 폴더가 있는 곳)의 되돌리기.bat 을 실행해 주세요.')
   }
   Write-Host '확인 되돌리기에 필요한 백업'
-  # 대기만성 패치(따로 묶음)가 켜져 있으면 멈춘다. 그 코드가 남은 채 이 패치만 되돌리면 안 되기 때문.
-  if ($hasCm -and (Hex (ReadAt $exe 0x1AE5CD 12)) -eq 'E85D26FB3690909090909090') {
-    throw '대기만성 패치가 켜져 있습니다. 적용.bat 의 창에서 «전부 되돌리기»를 눌러 주세요. 아무것도 바꾸지 않았습니다.'
-  }
   Report 'STEP 원래대로 되돌리는 중'
   if ($hasCm) {
     Set-ItemProperty -LiteralPath $exe -Name IsReadOnly -Value $false
     foreach ($pt in $patches) { WriteAt $exe $pt[0] (FromHex $pt[1]) }; Write-Host "되돌림 $exeName"
-    BtOff; ClsOff; CsOff; HnOff; DrOff
   }
   if ($jpBytes) {
     Set-ItemProperty -LiteralPath $jpExe -Name IsReadOnly -Value $false
