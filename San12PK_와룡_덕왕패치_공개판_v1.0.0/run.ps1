@@ -1,7 +1,7 @@
 ﻿# 삼국지12 PK 와룡 덕왕패치 v1.0.0 — 창에서 고른 것을 한꺼번에 넣고 빼는 곳
 #   patch.ps1   : 맵과 기본 기능(발탁 랜덤, 보물 몰수, COST 4단계, 이름 한글 입력, 일기토 등용). 혼자서도 돕니다.
 #   parts\<이름> : 따로 만든 패치를 그대로 담은 것. 이 파일이 정해진 순서로 켜고 끕니다. 폴더를 빼면 그 항목만 «넣을 수 없음»이 됩니다.
-#   켜는 순서   : patch.ps1 → 출진 고침 → 무장 → 대기만성 → 발탁 코스트(둘 중 하나) → 26번 → 27번+이벤트. 끄는 순서는 반대입니다.
+#   켜는 순서   : patch.ps1 → 출진 고침 → 무장 → 대기만성 → 발탁 코스트(둘 중 하나) → 26번 → 27번+이벤트 → 상인회장(자료가 들어 있을 때만). 끄는 순서는 반대입니다.
 #   옵션은 patch.ps1 과 같습니다: -Status, -Pick 이름들|default|all|none, -Restore, -Game, -Out
 #   -Install -Src 받은파일 [-Cost 1~5] [-WhiteBoxFix] : 와룡패치가 없는 게임에 와룡패치부터 깔기(parts\wr)
 param([switch]$Restore, [string]$Game = '', [string]$Pick = 'default', [switch]$Status, [string]$Out = '', [switch]$Install, [string]$Src = '', [string]$Cost = '3', [switch]$WhiteBoxFix)
@@ -27,7 +27,10 @@ $parts = @(
   @{ id='s26'; n='26번 황건초창기';      def=$true;  need=@('mj'); not='';   kit='sc\scenpack.ps1';    a=@{ Id=26 } }
   @{ id='ev';  n='동오멸망전 이벤트';    def=$true;  need=@('mj'); not='';   kit='ev\event_patch.ps1'; a=@{}; with='s27' }
   @{ id='s27'; n='27번 동오멸망전';      def=$true;  need=@('mj'); not='';   kit='sc\scenpack.ps1';    a=@{ Id=27 } }
+  @{ id='mc';  n='상인과 상인회장';      def=$false; need=@();     not='';   kit='mc\merchant.ps1';    a=@{} }
 )
+# 상인회장은 자료(parts\mc\data)가 묶음에 들어온 뒤에만 항목이 생긴다. 창(selector.ps1)도 같은 파일로 가린다
+if (-not (Test-Path -LiteralPath (Join-Path $partsDir 'mc\data\files.txt'))) { $parts = @($parts | Where-Object { $_.id -ne 'mc' }) }
 $byId = @{}; foreach ($p in $parts) { $byId[$p.id] = $p }
 $partIds = @($parts | Where-Object { -not $_.with } | ForEach-Object { $_.id })   # 창에 나오는 것. ev 는 s27 에 묶여 함께 켜고 끔
 
