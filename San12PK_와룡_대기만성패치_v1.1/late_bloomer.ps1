@@ -1,4 +1,4 @@
-﻿# 삼국지12 PK 와룡패치(CostModZ) 대기만성 패치 v1.2 — 켜기 / 끄기
+﻿# 삼국지12 PK 와룡패치(CostModZ) 대기만성 패치 v1.1 — 켜기 / 끄기
 #   덕왕패치(v1.0.0 이상, 옛 이름 전장패치)나 전장패치 v0.1.3 의 적용.bat 으로 발탁 랜덤 패치(v1.6.9)가 들어 있어야 켤 수 있습니다.
 #   LateBloomer_On.bat  : 켜기 (exe 13곳 + 빈 자리 코드, 메시지 S12MSG02 끝에 문구 15개 추가). 원본은 이 폴더 backup 에 보관
 #   LateBloomer_Off.bat : 끄기 (바꾼 곳만 원래 바이트로 되돌림)
@@ -36,8 +36,8 @@ function Same([byte[]]$d, [int]$off, [byte[]]$b) { for ($i = 0; $i -lt $b.Length
 # ---- exe 자리 ----
 $CAVE_OFF = 0x1F5F800; $CAVE_LEN = 0x800
 $CAVE_SHA = 'FBA132359D1FED281D0328C64F0BF1AA39EA898A021862C6764C10A38ED040A8'
-# o = 원래 바이트, n = 이 판, v11 = v1.1 이 켜져 있을 때의 바이트(v1.1 부터 있던 표식 자리만), v12 = 이 판에서 더한 자리
-#   0x227FF4(열전)는 v1.1 이 쓰던 자리. 이 판은 원래대로 두고 0x228004 를 쓴다(그래서 o 와 n 이 같음)
+# o = 원래 바이트, n = 이 판, v11 = 공개하지 않은 시험판이 켜져 있을 때의 바이트(시험판부터 있던 표식 자리만), v12 = 이 판에서 더한 자리
+#   0x227FF4(열전)는 시험판이 쓰던 자리. 이 판은 원래대로 두고 0x228004 를 쓴다(그래서 o 와 n 이 같음)
 #   0x7482 발탁한 순간 종류 적기 / 0x228C94 무장정보, 0x289F6B 무장 명감, 0xF1F1·0x1D0EF3 그 밖의 무장 창의 이름 줄 / 0x228004 무장정보 열전
 $sites = @(
   @{ off = 0x95BF;   o = 'B86B2B0000';               n = 'E83C761537' },
@@ -63,7 +63,7 @@ $caveNew = New-Object 'byte[]' $CAVE_LEN; [Array]::Copy($cave, $caveNew, $cave.L
 $caveZero = New-Object 'byte[]' $CAVE_LEN
 # 예전 판의 코드(빈 자리 0x800 바이트 전체의 SHA256). 켜져 있으면 알아보고 이 판으로 바꾸거나 끈다.
 $oldCaves = @{
-  'D65512A9DFF150FD51751C07AC2E84F7E882C6395F42831211F1115B4DE8B42A' = 'v11'    # 대기만성 패치 v1.1
+  'D65512A9DFF150FD51751C07AC2E84F7E882C6395F42831211F1115B4DE8B42A' = 'v11'    # 공개하지 않은 시험판
   '0CD493305834EA0B9BB08355409B7E22757BDB533AD699BB8D3BFA8E712853C4' = 'v101'   # 대기만성 패치 v1.0.1
   '9E853C70E6196696CA9E12367C8B003607D5ACA165E7F2C9AB62E7EF7588988F' = 'v10'    # 대기만성 패치 v1.0
   'E1D51A3AA5ED87470CD1E2BEEC368F67AA3091065F64E1FFD9038EA3F8C9F3A7' = 'v013'   # 전장패치 v0.1.3 에 들어 있던 대기만성
@@ -75,7 +75,7 @@ function ExeState([byte[]]$d) {
   foreach ($s in $sites) { if (Same $d $s.off (Hx $s.o)) { $no++ }; if (Same $d $s.off (Hx $s.n)) { $nn++ } }
   if ($no -eq $all -and (Same $d $CAVE_OFF $caveZero)) { return 'off' }
   if ($nn -eq $all -and (Same $d $CAVE_OFF $caveNew)) { return 'on' }
-  # 예전 판: 처음부터 있던 6곳은 이 판과 같고, v1.2 에서 더한 자리는 원래 바이트, 표식 자리는 v1.1 이면 v1.1 바이트 그 전이면 원래 바이트
+  # 예전 판: 처음부터 있던 6곳은 이 판과 같고, 이 판에서 더한 자리는 원래 바이트, 표식 자리는 시험판이면 시험판 바이트 그 전이면 원래 바이트
   $reg = New-Object 'byte[]' $CAVE_LEN; [Array]::Copy($d, $CAVE_OFF, $reg, 0, $CAVE_LEN)
   $old = $oldCaves[(ShaB $reg)]
   if ($old) {
@@ -191,7 +191,7 @@ if ($Mode -eq 'on') {
     [Array]::Copy($caveNew, 0, $nd, $CAVE_OFF, $CAVE_LEN)
     if ((ExeState $nd) -ne 'on') { throw '조립한 exe 검사 실패' }
     SafeWrite $exe $nd (ShaB $nd)
-    if ($es -eq 'v11') { Write-Host '대기만성 v1.1 이 켜져 있어 이 판으로 바꿨습니다.' }
+    if ($es -eq 'v11') { Write-Host '대기만성 시험판이 켜져 있어 이 판으로 바꿨습니다.' }
     if ($es -eq 'v101') { Write-Host '대기만성 v1.0.1 이 켜져 있어 이 판으로 바꿨습니다.' }
     if ($es -eq 'v10') { Write-Host '대기만성 v1.0 이 켜져 있어 이 판으로 바꿨습니다.' }
     if ($es -eq 'v013') { Write-Host '전장패치 v0.1.3 의 대기만성이 켜져 있어 이 판으로 바꿨습니다.' }
