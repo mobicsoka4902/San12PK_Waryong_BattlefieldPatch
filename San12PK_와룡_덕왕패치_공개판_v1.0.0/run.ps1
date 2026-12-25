@@ -89,8 +89,38 @@ function TurnPart($p, [bool]$on) {
 }
 
 # ---- 게임 폴더와 지금 상태 ----
+function HasExe([string]$d) {
+  # 와룡패치를 깔 때는 스팀판만 있으면 되고, 나머지는 고칠 실행 파일이 있어야 한다
+  foreach ($n in $(if ($Install) { @('San12WPK.exe') } else { @('San12PK CostModZ.exe', 'San12PK.exe') })) { try { if ($d -and [System.IO.File]::Exists([System.IO.Path]::Combine($d, $n))) { return $true } } catch { return $false } }
+  return $false
+}
+function FindGame() {
+  # 창(selector.ps1)과 같은 순서: 창에서 직접 고른 폴더, 이 폴더의 위, 이 폴더, 스팀이 아는 폴더, 흔한 자리
+  $c = New-Object System.Collections.Generic.List[string]
+  try { $c.Add([System.IO.File]::ReadAllText((Join-Path $here 'game_folder.txt')).Trim()) } catch {}
+  $c.Add((Split-Path $here -Parent)); $c.Add($here)
+  foreach ($r in @(@('HKCU:\Software\Valve\Steam', 'SteamPath'), @('HKLM:\SOFTWARE\WOW6432Node\Valve\Steam', 'InstallPath'))) {
+    $v = ''; try { $v = ([string](Get-ItemProperty -Path $r[0] -ErrorAction Stop).($r[1])) -replace '/', '\' } catch {}
+    if (-not $v) { continue }
+    $c.Add([System.IO.Path]::Combine($v, 'steamapps\common\San12WPK'))
+    try {
+      foreach ($m in [regex]::Matches([System.IO.File]::ReadAllText([System.IO.Path]::Combine($v, 'steamapps\libraryfolders.vdf')), '"path"\s+"([^"]+)"')) { $c.Add([System.IO.Path]::Combine(($m.Groups[1].Value -replace '\\\\', '\'), 'steamapps\common\San12WPK')) }
+    } catch {}
+  }
+  $c.Add('C:\Program Files (x86)\Steam\steamapps\common\San12WPK'); $c.Add('D:\Program Files (x86)\Steam\steamapps\common\San12WPK')
+  foreach ($d in $c) { if (HasExe $d) { return $d } }
+  return ''
+}
 $Game = $Game.Trim().Trim('"')
-if (-not $Game) { $Game = Split-Path $here -Parent }
+if (-not $Game) { $Game = FindGame }
+if (-not $Game) {
+  $no = '게임 폴더를 찾지 못했습니다. 아무것도 바꾸지 않았습니다. 「적용.bat」의 창에서 «다른 폴더 고르기»로 게임 폴더를 고른 뒤 다시 해 주세요.'
+  if ($Out -or $Status) { throw $no }
+  Write-Host '게임 폴더를 찾지 못했습니다. San12PK CostModZ.exe 가 있는 폴더의 경로를 넣고 Enter 를 눌러 주세요.' -ForegroundColor Yellow
+  try { $Game = ([string](Read-Host '게임 폴더')).Trim().Trim('"') } catch { $Game = '' }
+  if (-not (HasExe $Game)) { throw $no }
+}
+if (-not $Out) { Write-Host "게임 폴더: $Game" }
 $script:gdir = $Game
 if (-not $Status) { try { Start-Transcript -Path (Join-Path $here ('log_all_' + (Get-Date -Format 'MMdd_HHmmss') + '.txt')) | Out-Null; $script:logOn = $true } catch {} }
 if ($Install) {

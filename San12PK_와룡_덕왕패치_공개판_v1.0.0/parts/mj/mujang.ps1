@@ -181,10 +181,13 @@ function Get-Sha($p) {
 New-Item -ItemType Directory -Force -Path $FaceDir | Out-Null
 $Log = Join-Path $FaceDir 'last_log.txt'
 "$(Get-Date -Format s) Mode=$Mode PS=$($PSVersionTable.PSVersion) Game=$GameDir" | Set-Content -LiteralPath $Log -Encoding UTF8
+# In the DeokwangPatch bundle there is no MujangPatch_On/Off.bat: the window of the main folder turns this patch on and off
+$HowOn = $(if (Test-Path -LiteralPath (Join-Path $Kit 'MujangPatch_On.bat')) { 'run MujangPatch_On.bat' } else { 'open the DeokwangPatch window (the first .bat in its main folder) and apply again' })
+$HowOff = $(if (Test-Path -LiteralPath (Join-Path $Kit 'MujangPatch_Off.bat')) { 'run MujangPatch_Off.bat' } else { 'take the officers out in the DeokwangPatch window' })
 function Say($m) { Write-Host $m; Add-Content -LiteralPath $Log -Value $m -Encoding UTF8 }
 function Fail($m) {
   Say "ERROR: $m"
-  if ($Mode -eq 'On' -and $m -match 'neither original nor patched|^missing |^resfiles_01.bin|^Data\\KAODATA') { Say 'To check and repair these files: run MujangPatch_Repair.bat, then MujangPatch_On.bat again.' }
+  if ($Mode -eq 'On' -and $m -match 'neither original nor patched|^missing |^resfiles_01.bin|^Data\\KAODATA') { Say "To check and repair these files: run MujangPatch_Repair.bat (in the folder of this script), then $HowOn." }
   exit 1
 }
 trap { Say ("ERROR (unexpected): " + $_.Exception.ToString() + " @ " + $_.InvocationInfo.PositionMessage); exit 1 }
@@ -307,7 +310,7 @@ if ($Mode -eq 'Repair') {
   foreach ($x in $fix) { Say " - $($x.File) : $($x.Why)" }
   foreach ($x in $block) { Say " ! $x" }
   if ($block.Count) { Fail 'the lines with ! cannot be repaired by this tool. Nothing changed. Please send this text (face\last_log.txt) to the author.' }
-  if (-not $resBad -and $fix.Count -eq 0) { Say 'OK: nothing to repair. Run MujangPatch_On.bat.'; exit 0 }
+  if (-not $resBad -and $fix.Count -eq 0) { Say "OK: nothing to repair. Now $HowOn."; exit 0 }
   foreach ($f in @($fix | Where-Object { $_.Before } | ForEach-Object { Join-Path $GameDir $_.File }) + $ResPath) { if (-not (Test-Free $f)) { Fail "$f is in use or read-only. Close the game and try again. Nothing changed." } }
   $free = $null; try { $free = (New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($GameDir))).AvailableFreeSpace } catch {}
   if ($resBad -and $free -ne $null -and $free -lt 1400000000) { Fail "not enough free space on the game drive (1.4 GB needed). Nothing changed." }
@@ -340,7 +343,7 @@ if ($Mode -eq 'Repair') {
     Fail 'repair stopped, files were put back.'
   }
   Say "OK: repaired $($list.Count) file(s). Backup: $bk"
-  Say 'Now run MujangPatch_On.bat. To get your old files back: MujangPatch_Off.bat, then MujangPatch_RepairUndo.bat.'
+  Say "Now $HowOn. To get your old files back: $HowOff, then run MujangPatch_RepairUndo.bat."
   exit 0
 }
 if ($Mode -eq 'Undo') {
@@ -354,7 +357,7 @@ if ($Mode -eq 'Undo') {
     $g = Join-Path $GameDir $x.File; $b = Join-Path $bk $x.File
     $h = if (Test-Path -LiteralPath $g) { Get-Sha $g } else { '' }
     if ($h -eq $x.Before) { continue }
-    if ($h -and $h -ne $x.After) { Fail "$($x.File) was changed after the repair. Run MujangPatch_Off.bat first, then this again. Nothing changed." }
+    if ($h -and $h -ne $x.After) { Fail "$($x.File) was changed after the repair. First $HowOff, then run this again. Nothing changed." }
     if ($h -and -not (Test-Free $g)) { Fail "$($x.File) is in use or read-only. Close the game and try again. Nothing changed." }
     if ($x.Before) { if (-not (Test-Path -LiteralPath $b) -or (Get-Sha $b) -ne $x.Before) { Fail "backup is missing or damaged: $b. Nothing changed." } }
     $todo += $x

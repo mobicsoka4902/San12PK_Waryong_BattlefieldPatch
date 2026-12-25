@@ -23,7 +23,7 @@ function M($id, $g, $n, $from, $city, $body, $def) {
 $groups = @(@('o', '무장과 시나리오'), @('f', '기능'), @('h', '역사 전투 맵'), @('c', '대전맵'))
 $opts = @(
   @{ id='mj'; g='o'; n='무장 413명 추가'; a='삼국지14의 역사 무장'; def=$true
-     t="삼국지14에 나오는 역사 무장 413명을 얼굴, 열전, 능력치, 특기와 함께 더합니다. 와룡 시나리오 22개에 등장 연도와 소속에 맞춰 들어갑니다.`r`n`r`n넣은 뒤 새로 시작한 게임부터 나옵니다. 얼굴 파일이 커서 넣고 빼는 데 1~3분 걸리고, 게임 폴더에 약 470MB가 더 필요합니다.`r`n`r`n신무장 편집의 앞쪽 110칸에 만든 신무장은 게임에 들어오지 않게 됩니다. 그 칸을 새 무장이 쓰기 때문입니다.`r`n`r`n초상, 열전, 능력치의 권리는 KOEI TECMO GAMES에 있습니다. 허락을 받지 않은 비상업 팬 제작물입니다.`r`n`r`n아래 두 시나리오에는 이 항목이 꼭 필요합니다." }
+     t="삼국지14에 나오는 역사 무장 413명을 얼굴, 열전, 능력치, 특기와 함께 더합니다. 시나리오 20개에 등장 연도와 소속에 맞춰 들어갑니다.`r`n`r`n넣은 뒤 새로 시작한 게임부터 나옵니다. 얼굴 파일이 커서 넣고 빼는 데 1~3분 걸리고, 게임 폴더에 약 470MB가 더 필요합니다.`r`n`r`n신무장 편집의 앞쪽 110칸에 만든 신무장은 게임에 들어오지 않게 됩니다. 그 칸을 새 무장이 쓰기 때문입니다.`r`n`r`n초상, 열전, 능력치의 권리는 KOEI TECMO GAMES에 있습니다. 허락을 받지 않은 비상업 팬 제작물입니다.`r`n`r`n아래 두 시나리오에는 이 항목이 꼭 필요합니다." }
   @{ id='s26'; g='o'; n='시나리오 황건초창기'; a='26번, 184년 2월'; def=$true; need=@('mj')
      t="황건이 막 일어난 184년 2월에서 시작하는 새 시나리오입니다. 37개 세력이 39개 도시를 나눠 가집니다. 황건은 업, 평원, 남피에서 시작합니다.`r`n`r`n기록에 맞춘 세력도 있지만, 많은 세력은 그 지방과 인연이 있는 인물로 정한 것입니다. 병력과 금, 군량도 정한 값입니다. 자세한 것은 parts\sc\scenarios\26_황건초창기 폴더의 읽어주세요에 있습니다.`r`n`r`n무장 413명 추가가 필요합니다." }
   @{ id='s27'; g='o'; n='시나리오 동오멸망전'; a='27번, 279년, 이벤트 포함'; def=$true; need=@('mj')
@@ -183,13 +183,13 @@ function LayInstall() {
 }
 $inTitle = New-Object System.Windows.Forms.Label; $inTitle.Font = $lbName.Font; $inTitle.Text = '와룡패치 먼저 깔기'; $ins.Controls.Add($inTitle)
 $inText = New-Object System.Windows.Forms.Label
-$inText.Text = "이 게임에는 와룡패치가 없습니다. 덕왕패치는 와룡패치 위에 들어가므로 먼저 깔아야 합니다.`r`n`r`n1. «와룡특기 한방패치.zip»(1,243,546,808바이트)을 배포처에서 받아 주세요. 이 묶음에는 들어 있지 않습니다.`r`n2. 풀지 말고 아래에서 그 파일을 고른 뒤 «와룡패치 깔기»를 누르세요."
+$inText.Text = "이 게임에는 와룡패치가 없습니다. 덕왕패치는 와룡패치 위에 들어가므로 먼저 깔아야 합니다.`r`n`r`n1. «와룡특기 한방패치.zip»(1,243,546,808바이트)을 배포처에서 받아 주세요. 이 묶음에는 들어 있지 않습니다. 이름이 비슷한 다른 판(2026.12.21판 등)은 파일이 달라서 멈춥니다.`r`n2. 풀지 말고 아래에서 그 파일을 고른 뒤 «와룡패치 깔기»를 누르세요."
 $ins.Controls.Add($inText)
 $inFile = New-Object System.Windows.Forms.TextBox; $inFile.ReadOnly = $true; $inFile.BackColor = [System.Drawing.Color]::White; $ins.Controls.Add($inFile)
 $inPick = New-Object System.Windows.Forms.Button; $inPick.Text = '파일 고르기'; $ins.Controls.Add($inPick)
 $inCostL = New-Object System.Windows.Forms.Label; $inCostL.Text = '와룡패치의 코스트 제한'; $inCostL.TextAlign = 'MiddleLeft'; $ins.Controls.Add($inCostL)
 $inCost = New-Object System.Windows.Forms.ComboBox; $inCost.DropDownStyle = 'DropDownList'; foreach ($x in '최상급 25/50', '상급자 30/50', '중급자 35/70', '초심자 40/80', '무제한') { [void]$inCost.Items.Add($x) }; $inCost.SelectedIndex = 2; $ins.Controls.Add($inCost)
-$inNote = New-Object System.Windows.Forms.Label; $inNote.ForeColor = $cGrey; $inNote.Text = '덕왕패치의 «COST 제한 4단계»를 켜면 새 게임을 시작할 때 다시 고릅니다.'; $ins.Controls.Add($inNote)
+$inNote = New-Object System.Windows.Forms.Label; $inNote.ForeColor = $cGrey; $inNote.Text = '덕왕패치의 «COST 제한 4단계»를 켜면 새 게임을 시작할 때 다시 고릅니다. 한방패치 기본값과 달리 도시버프가 켜집니다.'; $ins.Controls.Add($inNote)
 $inWb = New-Object System.Windows.Forms.CheckBox; $inWb.Text = '무장 정보 창의 흰 사각형 고치기'; $ins.Controls.Add($inWb)
 $inWbN = New-Object System.Windows.Forms.Label; $inWbN.ForeColor = $cGrey; $inWbN.Text = '와룡 특기 그림을 그리지 않게 합니다. 흰 사각형이 안 뜨면 켜지 않아도 됩니다.'; $ins.Controls.Add($inWbN)
 $inGo = New-Object System.Windows.Forms.Button; $inGo.Text = '와룡패치 깔기'; $inGo.Font = $fontB; $inGo.Enabled = $false; $ins.Controls.Add($inGo)
