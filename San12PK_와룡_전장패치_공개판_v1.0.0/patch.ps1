@@ -934,7 +934,9 @@ if (-not $Restore -and -not $arcCur) {
 if ($clash.Count) { throw (ClashText) }
 # 이 맵들이 이미 들어 있는데 원본(backup)이 이 폴더에 없으면 다른 묶음(덕왕패치)이나 다른 폴더에서 넣은 것이다.
 # 덕왕패치와 맵 자료가 같아서 게임 파일만 보고는 둘을 가를 수 없으므로 함께 알리고, 읽기만 하고 멈춘다
-$noBak = @($plan | Where-Object { ($_.state -eq 'new' -or $_.state -eq 'prev') -and -not (Test-Path -LiteralPath (Join-Path $bak ($_.it.name + $(if ($_.it.mode -eq 'append') { '.len' } else { '.orig' })))) })
+# 이 폴더로 이미 전부 되돌렸으면(표시 파일) 지금 든 맵은 이 폴더가 넣은 것이 아니므로, 남은 backup 으로 빼지 않는다
+$doneMark = Join-Path $bak '되돌림.txt'; $undone = Test-Path -LiteralPath $doneMark
+$noBak = @($plan | Where-Object { ($_.state -eq 'new' -or $_.state -eq 'prev') -and ($undone -or -not (Test-Path -LiteralPath (Join-Path $bak ($_.it.name + $(if ($_.it.mode -eq 'append') { '.len' } else { '.orig' }))))) })
 if ($noBak.Count -gt 0) {
   $haveMsg = '이미 들어 있음: 이 게임에는 덕왕패치 v1.0.0 이나 다른 폴더의 전장패치가 들어 있습니다. 아무것도 바꾸지 않았습니다.¶¶덕왕패치에는 이 묶음의 맵이 모두 들어 있어서 따로 넣을 필요가 없습니다.¶맵을 켜고 끄거나 되돌리려면 처음 넣은 폴더(backup 폴더가 있는 곳)의 적용.bat 이나 되돌리기.bat 을 써 주세요.'
   if (-not $Status) { throw $haveMsg }
@@ -965,6 +967,7 @@ if ((-not $Restore) -and (-not $arcOk)) {
 
 if (-not $Restore) {
   New-Item -ItemType Directory -Force -Path $bak | Out-Null
+  if ($undone) { Remove-Item -LiteralPath $doneMark -Force }
   # 맵 파일을 먼저 저장한다. 이 파일은 고치기 전 대전맵 그림(resfiles_23_pk)에서도 만들어서, 중간에 멈춘 뒤 다시 적용할 때 다시 만들 일이 없어야 한다
   if ($arcOk) { Write-Host "건너뜀 $arcName (이미 적용됨)" }
   else {
@@ -1082,7 +1085,8 @@ if (-not $Restore) {
     }
     Write-Host "되돌림 $($it.name)"
   }
-  Write-Host ''; Write-Host '되돌리기 완료.' -ForegroundColor Green
+  Write-Host ''; if (Test-Path -LiteralPath $bak) { [System.IO.File]::WriteAllText($doneMark, '이 폴더로 넣은 것을 모두 되돌린 뒤라는 표시입니다.') }
+  Write-Host '되돌리기 완료.' -ForegroundColor Green
 }
 Report 'OK'
 try { Stop-Transcript | Out-Null } catch {}
