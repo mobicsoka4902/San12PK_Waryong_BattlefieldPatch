@@ -294,6 +294,7 @@ function Refresh-View() {
   }
   elseif ($S.base -ne 'on') { $lbSum.Text = '적용이 덜 끝난 상태입니다. 적용하기를 누르면 이어서 마칩니다.' }
   else { $lbSum.Text = '바뀌는 것이 없습니다.' }
+  $n = @($opts | Where-Object { $S.lock[$_.id] -like $clash }).Count; if ($n) { $lbSum.Text += " 다른 모드와 겹치는 $($n)개는 뺍니다." }
 }
 function SetChecks([scriptblock]$rule) {
   foreach ($o in $opts) { if (-not $S.lock[$o.id]) { $S.on[$o.id] = [bool](& $rule $o) } }
@@ -407,14 +408,14 @@ function ModNotice() {
   # 다른 모드가 바꾼 것이 있으면 적용하기 전에 알리는 글. 없으면 빈 글
   $hit = @($opts | Where-Object { $S.lock[$_.id] -like $clash }); $t = ''
   if ($hit.Count) {
-    $t = "다른 모드와 겹치는 항목이 있습니다.`n`n" + (@($hit | ForEach-Object { "- $($_.n)`n   $($S.lock[$_.id].Substring($clash.Length - 1))" }) -join "`n")
+    $t = "다른 모드와 겹치는 항목이 있습니다.`n`n" + (@($hit | ForEach-Object { "- $($_.n)`n   $($S.lock[$_.id].Substring($clash.Length - 1))." }) -join "`n")
     $ids = @($hit | ForEach-Object { $_.id }); $dep = @($opts | Where-Object { $ids -notcontains $_.id -and @($_.need | Where-Object { $ids -contains $_ }).Count } | ForEach-Object { $_.n })
     if ($dep.Count) { $t += "`n`n위 항목이 있어야 하는 «$($dep -join '», «')»도 함께 빠집니다." }
     $t += "`n`n겹치는 항목만 빼고 넣으면 그 모드가 바꾼 것은 그대로 남습니다."
   }
   if ($S.other.Count) {
     $o = @($S.other); if ($o.Count -gt 6) { $o = @($o[0..5]) + "그 밖에 $($o.Count - 6)개" }
-    $t += $(if ($t) { "`n`n" } else { '' }) + "다른 모드가 바꾼 파일이 있지만 덕왕패치가 쓰는 자리와는 겹치지 않습니다. 그대로 두고 넣습니다.`n`n- " + ($o -join "`n- ")
+    $t += $(if ($t) { "`n`n아래 파일에는 다른 모드가 바꾼 다른 자리도 있습니다. 덕왕패치가 쓰는 자리가 아니라서 그대로 두고 넣습니다.`n`n- " } else { "다른 모드가 바꾼 파일이 있지만 덕왕패치가 쓰는 자리와는 겹치지 않습니다. 그대로 두고 넣습니다.`n`n- " }) + ($o -join "`n- ")
   }
   if ($t) { $t += "`n`n깔린 모드가 많으면 게임 폴더를 따로 하나 더 두고 그쪽에 넣는 것이 가장 안전합니다." }
   return $t
