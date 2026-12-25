@@ -10,7 +10,7 @@ $here = $PSScriptRoot; $partsDir = Join-Path $here 'parts'
 $lines = New-Object System.Collections.Generic.List[string]
 function Report([string]$s) { $lines.Add($s); if ($Out) { [System.IO.File]::WriteAllLines($Out, $lines.ToArray(), (New-Object System.Text.UTF8Encoding($false))) } }
 function Finish([string]$err) {
-  if ($err) { Report ('ERROR ' + ($err -replace '[\r\n]+', ' ')); Write-Host ('오류: ' + $err) -ForegroundColor Red } else { Report 'OK' }
+  if ($err) { Report ('ERROR ' + ($err -replace '[\r\n]+', ' ')); Write-Host ('오류: ' + ($err -replace '¶', "`n")) -ForegroundColor Red } else { Report 'OK' }
   if ($script:logOn) { try { Stop-Transcript | Out-Null } catch {} }
   exit $(if ($err) { 1 } else { 0 })
 }
@@ -49,20 +49,45 @@ function Why($r) {
   }
   return ((([string]$x[0]) -replace '^(멈춤|오류|ERROR|Error)( \(unexpected\))?: *', '') -replace ' *(아무것도 바꾸지 않았습니다|Nothing changed)\.', '').TrimEnd(' ', '.')
 }
+$clash = 'lock 다른 모드와 겹칩니다: '   # 창(selector.ps1)이 이 말로 «다른 모드 때문에 못 넣는 것»을 가려낸다
 function KitState($p) {
   $miss = @(@($p.kit, $(if ($p.files) { Join-Path (Split-Path $p.kit -Parent) $p.files })) | Where-Object { $_ -and -not (Test-Path -LiteralPath (Join-Path $partsDir $_)) })
   if ($miss.Count) { return "lock 패치 폴더에 parts\$($miss[0]) 가 없습니다. 묶음을 다시 받아 새 폴더에 풀어 주세요" }
   $r = CallKit $p 'Status'
   $s = @($r.text | Where-Object { $_ -like 'STATE *' })
-  if ($s.Count -eq 0) { return 'lock ' + (Why $r) }
+  if ($s.Count -eq 0) { $w = Why $r; return $(if ($w -match '다른 패치|다릅니다') { $clash } else { 'lock ' }) + $w }
   if ($p.a.Id) {
     $s = @($s | Where-Object { $_ -like "STATE $($p.a.Id) *" }); $w = $s[0].Split(' ')[2]
-    return $(switch ($w) { 'none' {'off'} 'on' {'on'} 'old' {'part'} default {"lock 게임에 다른 Scenario$($p.a.Id).dat 가 이미 있어 덮어쓰지 않습니다"} })
+    return $(switch ($w) { 'none' {'off'} 'on' {'on'} 'old' {'part'} default {"${clash}PK\Scenario 에 다른 Scenario$($p.a.Id).dat 가 이미 있습니다"} })
   }
   $s = $s[0].Substring(6)
-  if ($p.id -eq 'mj' -and $s -like 'lock *') { return "lock 무장패치가 아는 원본과 다른 파일이 있습니다: $($s.Substring(5)). parts\mj 폴더의 MujangPatch_Repair.bat 으로 고칠 수 있습니다" }
-  if ($s -eq 'lock other') { return 'lock 실행 파일의 그 자리에 다른 내용이 있어 손대지 않습니다' }
+  if ($p.id -eq 'mj' -and $s -like 'lock *') { 
+    $f = @($s.Substring(5) -split ', '); if ($f.Count -gt 3) { $f = @($f[0..2]) + "그 밖에 $($f.Count - 3)개" }
+    return "${clash}$($f -join ', ') 가 원본과 다릅니다. parts\mj 폴더의 MujangPatch_Repair.bat 으로 원본을 되살리면 넣을 수 있지만, 그 파일들에 다른 모드가 바꾼 것(얼굴, 시나리오 등)은 원본으로 돌아갑니다"
+  }
+  if ($s -eq 'lock other') { return "${clash}San12PK CostModZ.exe 의 같은 자리를 다른 패치가 쓰고 있습니다" }
+  if ($s -match '^lock .*(다른 내용이 있어|다른 패치가 바꿔서)') { return "${clash}$(($s.Substring(5) -replace '^실행 파일', 'San12PK CostModZ.exe') -replace ' 손대지 않습니다$', ' 그대로 둡니다')" }
   return $s
+}
+function Others() {
+  # 다른 모드가 바꿨지만 이 묶음이 쓰는 자리와는 겹치지 않는 파일. 알리기만 하고 건드리지 않는다. 목록 = data\others.txt
+  #   F 이름 크기 해시 설명 : 이 묶음이 안 바꾸는 파일 (해시가 - 이면 크기만 봄)
+  #   X 이름 길이 해시 설명 자리:길이,... : 이 묶음이 쓰는 자리를 0 으로 채우고 견줌
+  $h = [System.Security.Cryptography.SHA256]::Create(); $r = @(); $cls = [System.IO.Path]::Combine($gdir, 'rules', 'CLS', 'Scenario0')
+  foreach ($l in [System.IO.File]::ReadAllLines((Join-Path $here 'data\others.txt'), [System.Text.Encoding]::UTF8)) {
+    $f = $l.Split("`t"); if ($f.Length -lt 5) { continue }
+    $p = [System.IO.Path]::Combine($gdir, $f[1]); if (-not [System.IO.File]::Exists($p)) { continue }
+    $n = [long]$f[2]; $len = (New-Object System.IO.FileInfo($p)).Length
+    $same = $(if ($f[0] -eq 'X') { $len -ge $n } else { $len -eq $n })
+    if ($same -and $f[3] -ne '-') {
+      $b = [System.IO.File]::ReadAllBytes($p)
+      if ($f[0] -eq 'X') { foreach ($x in $f[5].Split(',')) { $o = $x.Split(':'); [Array]::Clear($b, [int]$o[0], [int]$o[1]) } }
+      $same = ([BitConverter]::ToString($h.ComputeHash($b, 0, [int]$n)) -replace '-', '') -eq $f[3]
+    }
+    if (-not $same) { $r += "$($f[1]) ($($f[4]))" }
+  }
+  if ([System.IO.Directory]::Exists($cls)) { foreach ($p in [System.IO.Directory]::GetFiles($cls, '*.cls')) { $n = [System.IO.Path]::GetFileName($p); if (@('Logic00.cls', '1. 와룡특기_포로보물몰수.cls') -notcontains $n) { $r += "rules\CLS\Scenario0\$n (더 넣은 규칙)" } } }
+  return ,$r
 }
 function Q([string]$n) { return "«$n» 항목" }
 function Kind([string]$s) { return $s.Split(' ')[0] }
@@ -155,6 +180,7 @@ if ($Status) {
     if ($l -notlike 'STEP *') { Report $l }
   }
   if (-not $jpOnly) { foreach ($id in $partIds) { Report "OPT $id $($full[$id])" } }
+  try { foreach ($x in (Others)) { Report "OTHER $x" } } catch { Write-Host "다른 모드 살피기를 건너뜀: $_" }   # 알림일 뿐이라 여기서 막히지 않게 한다
   Finish ''
 }
 

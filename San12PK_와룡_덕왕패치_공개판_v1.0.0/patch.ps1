@@ -16,7 +16,8 @@ $here = $PSScriptRoot; $bak = Join-Path $here 'backup'; $data = Join-Path $here 
 $exeName = 'San12PK CostModZ.exe'
 $jpName = 'San12PK.exe'   # 일본판 실행 파일 (1.0.0.7)
 if (-not $Status) { try { Start-Transcript -Path (Join-Path $here ('log_' + (Get-Date -Format 'MMdd_HHmmss') + '.txt')) | Out-Null } catch {} }
-trap { Report ('ERROR ' + (([string]$_) -replace '[\r\n]+', ' ')); Write-Host ''; Write-Host ('오류: ' + $_) -ForegroundColor Red; Write-Host '아무것도 더 바꾸지 않고 멈췄습니다.' -ForegroundColor Red; try { Stop-Transcript | Out-Null } catch {}; break }
+trap { Report ('ERROR ' + (([string]$_) -replace '[\r\n]+', ' ')); Write-Host ''; Write-Host ('오류: ' + (([string]$_) -replace '¶', "`n")) -ForegroundColor Red;   # ¶ = 줄 바꿈(결과 파일은 한 줄에 하나씩이라)
+  Write-Host '아무것도 더 바꾸지 않고 멈췄습니다.' -ForegroundColor Red; try { Stop-Transcript | Out-Null } catch {}; break }
 # 주의: PowerShell 변수 이름은 대소문자를 가리지 않아 $game 과 매개변수 $Game 은 같은 변수다. 후보 목록을 먼저 만든다.
 $cands = @($Game, (Split-Path $here -Parent), 'D:\Program Files (x86)\Steam\steamapps\common\San12WPK', 'C:\Program Files (x86)\Steam\steamapps\common\San12WPK')
 # Join-Path 는 없는 드라이브(예: D:)를 받으면 오류를 내므로 경로 문자열만 잇는다.
@@ -887,6 +888,27 @@ public static class S12Pub
         Buffer.BlockCopy(BitConverter.GetBytes((uint)(o.Length - 16)), 0, o, 12, 4);
         return o;
     }
+    // 조립에 쓸 게임 원본 가운데 내용이 다른 것이 든 파일 이름들. 읽기만 한다
+    public static string[] BadSources(string game, string data)
+    {
+        List<string> bad = new List<string>();
+        foreach (string line in File.ReadAllLines(Path.Combine(data, "newmap.txt")))
+        {
+            string[] e = line.Split('\t');
+            if (e[0] != "E" || e[3] == "file" || bad.Contains(e[4])) continue;
+            string p = Path.Combine(game, e[4]);
+            if (!File.Exists(p)) { bad.Add(e[4]); continue; }
+            try
+            {
+                if (e[3] == "run") Find(p, int.Parse(e[5]), e[6]);
+                else if (e[3] == "runz") EntryOneOf(p, int.Parse(e[5]), int.Parse(e[6]), e[7]);
+                else EntryOneOf(p, int.Parse(e[5]), -1, e[6]);   // lzpapp, mixz
+            }
+            catch (IOException) { throw; }
+            catch (Exception) { bad.Add(e[4]); }
+        }
+        return bad.ToArray();
+    }
     // 진양 전용 파일·대전맵 미리보기 그림·변형 맵(가정·상용 등) 파일을 담은 resfiles_newmap.bin 을 게임 원본에서 조립한다
     public static byte[] Newmap(string game, string data)
     {
@@ -942,7 +964,15 @@ public static class S12Pub
 
 '@
 if (Get-Process | Where-Object { $_.ProcessName -like 'San12*' }) { throw '게임이 실행 중입니다. 게임을 끄고 다시 실행해 주세요.' }
-$old = '와룡패치 기준 원본이 아니거나, 다른 맵 패치(예: SRX님 맵 패치)나 이 패치의 다른 판이 적용돼 있습니다. 그 패치를 먼저 되돌려 주세요.'
+# 다른 모드와 겹치는 곳: 하나 찾았다고 바로 멈추지 않고 모두 모아서 한 번에 알린다. 이때까지 게임 파일은 읽기만 한다
+$arcCur = ''; $en = 0
+$clash = New-Object System.Collections.Specialized.OrderedDictionary
+function Clash([string]$file, [string]$what) { if (-not $clash.Contains($file)) { $clash.Add($file, $what) } elseif (($clash[$file] -split ', ') -notcontains $what) { $clash[$file] += ", $what" } }
+function ClashText() {
+  $l = @($clash.Keys | ForEach-Object { "- $_ : $($clash[$_])" }) -join '¶'
+  if ($Restore -or $en -gt 0 -or $arcCur -eq $arcSha) { return "다른 모드와 겹쳐서 멈췄습니다. 이 패치를 넣은 뒤에 다른 모드가 같은 자리를 바꿔서, 고쳐 넣거나 되돌릴 수 없습니다. 아무것도 바꾸지 않았습니다.¶¶겹치는 파일¶$l¶¶나중에 넣은 그 모드를 먼저 뺀 뒤 다시 해 주세요." }
+  return "다른 모드와 겹쳐서 멈췄습니다. 아무것도 바꾸지 않았습니다.¶¶겹치는 파일¶$l¶¶덕왕패치가 꼭 써야 하는 자리라 이것만 빼고 넣을 수는 없습니다. 다른 맵 모드가 들어 있거나 와룡패치의 판이 다르면 이렇게 됩니다.¶그 모드를 먼저 빼거나, 깔린 모드가 많으면 게임 폴더를 따로 하나 더 두고 그쪽에 넣는 것을 권합니다."
+}
 if (-not $Restore) {
   # 이전 판(v0.1.3 이하, v0.1.4 시험판)이 적용돼 있으면 다른 검사보다 먼저 알린다.
   $ap0 = Join-Path $game $arcName
@@ -999,7 +1029,7 @@ Report 'STEP 게임 파일을 확인하는 중'
 foreach ($m in $must) {
   $p = Join-Path $game $m.arc; if (-not (Test-Path $p)) { throw "$($m.arc) 파일이 없습니다 (파워업키트·와룡패치가 설치돼 있어야 합니다)" }
   $t = TocOf $p $m.idx
-  if ($t[0] -ne $m.off -or $t[1] -ne $m.size -or (HashOf (ReadAt $p $t[0] $t[1])) -ne $m.orig) { throw "$($m.name) 이(가) 원본이 아닙니다. $old" }
+  if ($t[0] -ne $m.off -or $t[1] -ne $m.size -or (HashOf (ReadAt $p $t[0] $t[1])) -ne $m.orig) { Clash $m.arc '맵 자료' }
 }
 Write-Host '확인 진양 공유 파일 5곳 원본'
 $plan = @()
@@ -1011,7 +1041,7 @@ foreach ($it in $items) {
   elseif ($it.mode -ne 'append' -and $offOk -and $t[1] -eq $it.size -and (HashOf (ReadAt $p $t[0] $t[1])) -eq $it.new) { $st = 'new' }
   elseif ($it.prev -and $offOk -and $t[1] -eq $it.size -and (HashOf (ReadAt $p $t[0] $t[1])) -eq $it.prev) { $st = 'prev' }   # 이전 판(길찾기 수정 전)
   elseif ($it.mode -eq 'append' -and $t[1] -eq $it.newsize -and (HashOf (ReadAt $p $t[0] $t[1])) -eq $it.new) { $st = 'new' }
-  if (-not $st) { throw "$($it.name): 게임 파일 내용이 예상과 다릅니다. $old" }
+  if (-not $st) { Clash $it.arc '맵 자료'; continue }
   if ((HashOf ([System.IO.File]::ReadAllBytes((Join-Path $data $it.file)))) -ne $it.filesha) { throw "data\$($it.file) 파일이 손상됐습니다." }
   $built = $null
   if ($st -eq 'orig' -and $it.file -like '*.mix') {
@@ -1025,12 +1055,12 @@ foreach ($it in $items) {
 $btState = 'none'; $clsState = 'none'; $csState = 'none'; $hnState = 'none'; $drState = 'none'; $hnFont = HnFont
 if ($hasCm) {
   if ((Hex (ReadAt $exe 1611360L 5)) -eq 'E99B50FD36') { throw $oldVer }
-  $eo = 0; $en = 0
+  $eo = 0; $en = 0; $eb = 0
   foreach ($pt in $patches) {
     $cur = Hex (ReadAt $exe $pt[0] ($pt[1].Length/2))
-    if ($cur -eq $pt[1]) { $eo++ } elseif ((BaseHex $pt $cur) -eq $pt[2]) { $en++ } else { throw ("$exeName 0x{0:X} 자리 내용이 예상과 다릅니다(다른 판이거나 다른 패치가 적용됨)." -f $pt[0]) }
+    if ($cur -eq $pt[1]) { $eo++ } elseif ((BaseHex $pt $cur) -eq $pt[2]) { $en++ } else { $eb++; Clash $exeName '맵을 읽는 코드'; Write-Host ("겹침 $exeName 0x{0:X}" -f $pt[0]) -ForegroundColor Yellow }
   }
-  Write-Host "확인 $exeName $($patches.Count)곳  원본 $eo / 적용됨 $en"
+  Write-Host "확인 $exeName $($patches.Count)곳  원본 $eo / 적용됨 $en / 다른 내용 $eb"
   if ((HashOf ([System.IO.File]::ReadAllBytes((Join-Path $data $btFile)))) -ne $btSha) { throw "data\$btFile 파일이 손상됐습니다." }
   if ((HashOf ([System.IO.File]::ReadAllBytes((Join-Path $data $clsFile)))) -ne $clsSha) { throw "data\$clsFile 파일이 손상됐습니다." }
   $btState = BtState; $clsState = ClsState; $csState = CsState; $hnState = HnState; $drState = (DrInfo ([System.IO.File]::ReadAllBytes($exe))).state
@@ -1077,8 +1107,12 @@ $arcPath = Join-Path $game $arcName
 if (Test-Path $arcPath) {
   $arcCur = HashOf ([System.IO.File]::ReadAllBytes($arcPath))
   if ($arcOldShas -contains $arcCur) { throw $oldVer }
-  if ($arcCur -ne $arcSha) { throw "$arcName 이(가) 이미 있는데 이 패치의 것이 아닙니다(다른 맵 패치가 적용돼 있음). 그 패치를 먼저 되돌려 주세요." }
+  if ($arcCur -ne $arcSha) { Clash $arcName '다른 맵 패치가 만든 같은 이름의 파일' }
+} elseif (-not $Restore) {
+  # 맵을 만들 때 읽을 원본이 그대로인지도 미리 본다(뒤에서 멈추면 앞에서 뺀 항목이 빠진 채가 된다)
+  foreach ($f in [S12Pub]::BadSources($game, $data)) { Clash $f '맵을 만들 때 읽는 원본 자료' }
 }
+if ($clash.Count) { throw (ClashText) }
 # 대기만성 패치(따로 묶음)는 발탁 랜덤 패치 위에서 돈다. 켜져 있으면 발탁을 뺄 수 없다.
 $lbOn = $hasCm -and ((Hex (ReadAt $exe 0x1AE5CD 12)) -eq 'E85D26FB3690909090909090')
 if ($Status) {
@@ -1086,16 +1120,17 @@ if ($Status) {
   if ($hasCm) {
     $applied = ($en -gt 0) -and ($eo -eq 0)
     foreach ($m in $maps) { Report ("OPT $($m.id) " + $(if ($applied) { MapState $m } else { 'off' })) }
-    Report ('OPT bt ' + $(if ($btState -eq 'other') {'lock 다른 설정이나 다른 판의 발탁 패치가 들어 있어 손대지 않습니다'} elseif ($lbOn) {'lockon 대기만성 패치가 쓰고 있어 뺄 수 없습니다'} elseif ($btState -eq 'new') {'on'} elseif ($btState -eq 'part') {'part'} else {'off'}))
-    Report ('OPT cls ' + $(if ($clsState -eq 'noengine') {'lock 게임 폴더에 SystemCLS.dll 이 없어 넣을 수 없습니다'} elseif ($clsState -eq 'other') {'lock 같은 이름의 다른 스크립트가 있어 손대지 않습니다'} elseif ($clsState -eq 'ours') {'on'} else {'off'}))
-    Report ('OPT cs ' + $(if ($csState -eq 'nodc') {'lock rules\Scenario0.dc 가 없어 넣을 수 없습니다'} elseif ($csState -eq 'other') {'lock 그 자리의 내용이 달라 손대지 않습니다'} elseif ($csState -eq 'new') {'on'} elseif ($csState -eq 'part') {'part'} else {'off'}))
+    Report ('OPT bt ' + $(if ($btState -eq 'other') {'lock 다른 모드와 겹칩니다: San12PK CostModZ.exe 에 다른 설정이나 다른 판의 발탁 패치가 들어 있습니다'} elseif ($lbOn) {'lockon 대기만성 패치가 쓰고 있어 뺄 수 없습니다'} elseif ($btState -eq 'new') {'on'} elseif ($btState -eq 'part') {'part'} else {'off'}))
+    Report ('OPT cls ' + $(if ($clsState -eq 'noengine') {'lock 게임 폴더에 SystemCLS.dll 이 없어 넣을 수 없습니다'} elseif ($clsState -eq 'other') {'lock 다른 모드와 겹칩니다: rules\CLS\Scenario0 에 같은 이름의 다른 스크립트가 있습니다'} elseif ($clsState -eq 'ours') {'on'} else {'off'}))
+    Report ('OPT cs ' + $(if ($csState -eq 'nodc') {'lock rules\Scenario0.dc 가 없어 넣을 수 없습니다'} elseif ($csState -eq 'other') {'lock 다른 모드와 겹칩니다: San12PK CostModZ.exe 나 rules\Scenario0.dc 의 코스트 제한 자리가 바뀌어 있습니다'} elseif ($csState -eq 'new') {'on'} elseif ($csState -eq 'part') {'part'} else {'off'}))
     # 일본판 실행 파일이 함께 있는데 한쪽에만 들어 있으면 part
     $hnOne = ($jpState -ne 'none' -and $jpState -ne 'skip') -and ($jpHn -ne ($hnState -eq 'new'))
-    Report ('OPT hn ' + $(if ($hnState -eq 'other') {'lock 그 자리의 내용이 달라 손대지 않습니다'} elseif ($hnState -eq 'part' -or $hnOne) {'part'} elseif ($hnState -eq 'new') {'on'} elseif (-not $hnFont) {'lock 와룡패치 한글판의 글꼴(PK\Font\F_FONTJ.s12)이 없어 넣을 수 없습니다'} else {'off'}))
-    Report ('OPT dr ' + $(if ($drState -eq 'other') {'lock 같은 자리를 쓰는 다른 패치가 있어 손대지 않습니다'} elseif ($drState -eq 'new') {'on'} else {'off'}))
+    Report ('OPT hn ' + $(if ($hnState -eq 'other') {'lock 다른 모드와 겹칩니다: San12PK CostModZ.exe 의 이름 입력 자리가 바뀌어 있습니다'} elseif ($hnState -eq 'part' -or $hnOne) {'part'} elseif ($hnState -eq 'new') {'on'} elseif (-not $hnFont) {'lock 와룡패치 한글판의 글꼴(PK\Font\F_FONTJ.s12)이 없어 넣을 수 없습니다'} else {'off'}))
+    Report ('OPT dr ' + $(if ($drState -eq 'other') {'lock 다른 모드와 겹칩니다: San12PK CostModZ.exe 의 같은 자리를 다른 패치가 쓰고 있습니다'} elseif ($drState -eq 'new') {'on'} else {'off'}))
   } else { Report 'JPONLY'; $applied = ($jpState -eq 'new') }
   $done = $applied -and (Test-Path -LiteralPath $arcPath) -and (@($plan | Where-Object { $_.state -ne 'new' }).Count -eq 0)
   $none = (@($plan | Where-Object { $_.state -ne 'orig' }).Count -eq 0) -and -not (Test-Path -LiteralPath $arcPath) -and -not ($hasCm -and $en -gt 0)
+  if ($jpState -eq 'skip' -and $hasCm) { Report "OTHER $jpName (일본판 실행 파일)" }
   Report ('BASE ' + $(if ($done) {'on'} elseif ($none) {'off'} else {'part'}))
   Report 'OK'
   exit 0

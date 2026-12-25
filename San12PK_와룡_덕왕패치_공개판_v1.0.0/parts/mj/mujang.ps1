@@ -396,7 +396,7 @@ if ($Mode -eq 'Status') {
     $buf = New-Object byte[] ($r.OrigHex.Length / 2); $fs = [IO.File]::Open($g, 'Open', 'Read', 'ReadWrite'); try { $fs.Position = [long]$r.Offset; [void]$fs.Read($buf, 0, $buf.Length) } finally { $fs.Close() }
     $h = HexOf $buf; Tally $(if ($h -eq $r.NewHex) { 'on' } elseif ($h -eq $r.OrigHex) { 'off' } else { 'other' }) $r.File
   }
-  if ($bad.Count) { "STATE lock $($bad[0])" } elseif ($off + $alt -eq 0) { 'STATE on' } elseif ($on + $alt -eq 0) { 'STATE off' } else { 'STATE part' }
+  if ($bad.Count) { "STATE lock $(@($bad | Select-Object -Unique) -join ', ')" } elseif ($off + $alt -eq 0) { 'STATE on' } elseif ($on + $alt -eq 0) { 'STATE off' } else { 'STATE part' }
   exit 0
 }
 

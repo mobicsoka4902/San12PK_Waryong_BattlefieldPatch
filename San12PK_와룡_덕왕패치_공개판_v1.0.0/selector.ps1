@@ -100,7 +100,8 @@ function FindGame() {
 }
 
 # ---- 상태 ----
-$S = @{ src=''; gridErr=0; view=''; game=''; cur=@{}; on=@{}; lock=@{}; base='unknown'; jpOnly=$false; ready=$false; busy=$false; proc=$null; kind=''; out=''; count=0 }
+$clash = '다른 모드와 겹칩니다: *'   # run.ps1 이 적는 «다른 모드 때문에 못 넣는» 까닭의 첫머리
+$S = @{ src=''; gridErr=0; view=''; game=''; cur=@{}; on=@{}; lock=@{}; base='unknown'; jpOnly=$false; ready=$false; busy=$false; proc=$null; kind=''; out=''; count=0; other=@(); told='' }
 
 # ---- 창 ----
 [System.Windows.Forms.Application]::EnableVisualStyles()
@@ -263,6 +264,7 @@ function Refresh-View() {
     $row = $rowOf[$o.id]; $on = $S.on[$o.id]; $c = $S.cur[$o.id]; $row.Cells[0].Value = $on; $f = $font
     if (-not $S.ready) { $tx = ''; $co = $cGrey }
     elseif ($S.jpOnly) { $tx = '해당 없음'; $co = $cGrey }
+    elseif ($S.lock[$o.id] -like $clash) { $tx = '겹침'; $co = $cDel }
     elseif ($S.lock[$o.id]) { $tx = '바꿀 수 없음'; $co = $cGrey }
     elseif ($on -and $c -eq 'on') { $tx = '들어 있음'; $co = $cIn }
     elseif ($on) { $tx = '넣을 예정'; $co = $cNew; $f = $fontB }
@@ -340,13 +342,14 @@ function ReadOut() {
 function Say([string]$text, [string]$icon) { if ($S.quiet) { $S.said = $text } else { [void][System.Windows.Forms.MessageBox]::Show($form, $text, $title, 'OK', $icon) } }
 function Ask([string]$text) { if ($S.quiet) { $S.said = $text; return $true }; return ([System.Windows.Forms.MessageBox]::Show($form, $text, $title, 'YesNo', 'Question', 'Button2') -eq 'Yes') }
 function Fail([string]$why) {
+  $hit = $why -like '다른 모드와 겹쳐서*'; $why = $why -replace '¶', "`n"
   if ($why -match 'denied|거부') { $why += "`n`n게임 폴더에 쓸 권한이 없는 것 같습니다. 적용.bat 을 마우스 오른쪽 단추로 눌러 «관리자 권한으로 실행»해 보세요." }
   $S.busy = $false; Refresh-View
-  $lbSum.ForeColor = $cDel; $lbSum.Text = $(if ($S.kind -eq 'status') { '게임 상태를 확인하지 못했습니다.' } else { '끝까지 마치지 못했습니다.' }); if ($S.view -eq 'install') { ShowInstall }
+  $lbSum.ForeColor = $cDel; $lbSum.Text = $(if ($hit) { '다른 모드와 겹쳐서 멈췄습니다. 바꾼 것은 없습니다.' } elseif ($S.kind -eq 'status') { '게임 상태를 확인하지 못했습니다.' } else { '끝까지 마치지 못했습니다.' }); if ($S.view -eq 'install') { ShowInstall }
   Say $why 'Warning'
 }
 function LoadStatus([string]$after) {
-  $S.after = $after; $S.ready = $false; $S.cur = @{}; $S.lock = @{}; $S.base = 'unknown'; $S.jpOnly = $false
+  $S.after = $after; $S.ready = $false; $S.cur = @{}; $S.lock = @{}; $S.other = @(); $S.base = 'unknown'; $S.jpOnly = $false
   $tbGame.Text = $S.game
   if (-not $S.game) { Refresh-View; $lbSum.ForeColor = $cDel; $lbSum.Text = '게임 폴더를 찾지 못했습니다. «다른 폴더 고르기»를 눌러 주세요.'; return }
   if (IsVanilla $S.game) {
@@ -371,7 +374,7 @@ function FinishJob() {
     $p = $l.Split([char[]]' ', 4)
     if ($p[0] -eq 'OPT') {
       $v = $p[2]; if ($v -like 'lock*') { $S.lock[$p[1]] = $l.Substring($l.IndexOf($v) + $v.Length + 1); $S.cur[$p[1]] = $(if ($v -eq 'lockon') { 'on' } else { 'off' }) } else { $S.cur[$p[1]] = $v }
-    } elseif ($p[0] -eq 'BASE') { $S.base = $p[1] } elseif ($p[0] -eq 'JPONLY') { $S.jpOnly = $true }
+    } elseif ($p[0] -eq 'BASE') { $S.base = $p[1] } elseif ($p[0] -eq 'JPONLY') { $S.jpOnly = $true } elseif ($p[0] -eq 'OTHER') { $S.other += $l.Substring(6) }
   }
   if ($S.base -eq 'unknown' -or (-not $S.jpOnly -and $S.cur.Count -ne $opts.Count)) { throw '상태를 다 읽지 못했습니다.' }
   foreach ($o in $opts) {
@@ -383,7 +386,12 @@ function FinishJob() {
   switch ($S.after) {
     'apply'   { $lbSum.ForeColor = $cIn; $lbSum.Text = '적용이 끝났습니다. 평소처럼 게임을 실행하세요.'; if (-not (ShowDone)) { Say "적용이 끝났습니다.`n평소처럼 게임을 실행하세요.`n`n이 폴더의 backup 폴더는 되돌릴 때 필요하니 지우지 마세요." 'Information' } }
     'install' { $lbSum.ForeColor = $cIn; $lbSum.Text = '와룡패치를 깔았습니다. 이제 «적용하기»를 눌러 덕왕패치를 넣으세요.'; Say "와룡패치를 깔았습니다.`n`n이제 넣을 것을 고르고 «적용하기»를 누르세요." 'Information' }
-    'restore' { $lbSum.ForeColor = $cIn; $lbSum.Text = '전부 되돌렸습니다.'; Say '전부 되돌렸습니다. 게임이 이 패치를 넣기 전 상태로 돌아갔습니다.' 'Information' }
+    'restore' {
+      $left = @($opts | Where-Object { $S.lock[$_.id] -like $clash })
+      $lbSum.ForeColor = $cIn; $lbSum.Text = '전부 되돌렸습니다.'
+      if ($left.Count) { $lbSum.Text = "되돌렸습니다. 다른 모드와 겹치는 항목 $($left.Count)개는 그대로 두었습니다."; Say "되돌렸습니다.`n`n다만 아래 항목은 다른 모드와 겹쳐서 건드리지 않았습니다. 이 패치로 넣은 뒤에 다른 모드가 바꾼 것이라면, 그 모드를 먼저 뺀 뒤 다시 되돌려 주세요.`n`n- $(@($left | ForEach-Object { $_.n }) -join "`n- ")" 'Warning' }
+      else { Say '전부 되돌렸습니다. 게임이 이 패치를 넣기 전 상태로 돌아갔습니다.' 'Information' }
+    }
     'failed'  { $S.kind = 'apply'; Fail $S.failed }
   }
 }
@@ -395,7 +403,28 @@ $timer.Add_Tick({
   $timer.Stop(); $S.proc.Dispose(); $S.proc = $null
   try { FinishJob } catch { $S.kind = 'status'; $S.ready = $false; Fail "결과를 읽는 중 오류가 났습니다: $_" }
 })
+function ModNotice() {
+  # 다른 모드가 바꾼 것이 있으면 적용하기 전에 알리는 글. 없으면 빈 글
+  $hit = @($opts | Where-Object { $S.lock[$_.id] -like $clash }); $t = ''
+  if ($hit.Count) {
+    $t = "다른 모드와 겹치는 항목이 있습니다.`n`n" + (@($hit | ForEach-Object { "- $($_.n)`n   $($S.lock[$_.id].Substring($clash.Length - 1))" }) -join "`n")
+    $ids = @($hit | ForEach-Object { $_.id }); $dep = @($opts | Where-Object { $ids -notcontains $_.id -and @($_.need | Where-Object { $ids -contains $_ }).Count } | ForEach-Object { $_.n })
+    if ($dep.Count) { $t += "`n`n위 항목이 있어야 하는 «$($dep -join '», «')»도 함께 빠집니다." }
+    $t += "`n`n겹치는 항목만 빼고 넣으면 그 모드가 바꾼 것은 그대로 남습니다."
+  }
+  if ($S.other.Count) {
+    $o = @($S.other); if ($o.Count -gt 6) { $o = @($o[0..5]) + "그 밖에 $($o.Count - 6)개" }
+    $t += $(if ($t) { "`n`n" } else { '' }) + "다른 모드가 바꾼 파일이 있지만 덕왕패치가 쓰는 자리와는 겹치지 않습니다. 그대로 두고 넣습니다.`n`n- " + ($o -join "`n- ")
+  }
+  if ($t) { $t += "`n`n깔린 모드가 많으면 게임 폴더를 따로 하나 더 두고 그쪽에 넣는 것이 가장 안전합니다." }
+  return $t
+}
 function DoApply() {
+  $t = ModNotice
+  if ($t -and $S.told -ne "$($S.game)|$t") {   # 같은 내용은 창을 연 동안 한 번만 묻는다
+    if (-not (Ask "$t`n`n이대로 적용할까요? «아니요»를 누르면 아무것도 바꾸지 않습니다.")) { $lbSum.ForeColor = $cInk; $lbSum.Text = '적용하지 않았습니다. 바꾼 것은 없습니다.'; return }
+    $S.told = "$($S.game)|$t"
+  }
   $sel = @($opts | Where-Object { $S.on[$_.id] } | ForEach-Object { $_.id })
   $pick = $(if ($sel.Count -gt 0) { $sel -join ',' } else { 'none' })
   StartJob 'apply' "-Pick $pick"
