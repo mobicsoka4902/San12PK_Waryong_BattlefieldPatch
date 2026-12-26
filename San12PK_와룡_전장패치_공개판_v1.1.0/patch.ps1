@@ -435,6 +435,75 @@ function MapState($m) {
   foreach ($s in $m.sites) { $v = (ReadAt $exe $s[0] 1)[0]; if ($v -eq $s[1]) { $a++ } elseif ($v -eq $s[2]) { $z++ } }
   if ($a -eq $m.sites.Count) { return 'on' } elseif ($z -eq $m.sites.Count) { return 'off' } else { return 'part' }
 }
+$xrSha = @{   # data\orig: 바뀐 맵 자료를 원본으로 돌리는 차이 자료. 옛 폴더의 backup 이 없어도 되돌릴 수 있게 한다
+  'StageData_cf04.new'='2553F9EE3291178B9B9D731DDD248DC94EC5ECB4A80E48C7B8FEE930E08B76E3'
+  'GridsRenderd_cf04.new'='0FDEA86768314401072BE413914D9A16B94D27011E8508B9EAF181045BFAE477'
+  'GridsRenderdStairs_cf04.new'='30151ACEC1D4175C757E760DC254EF78A3EE9D1095B0D8B5E1330782F0FA1DD1'
+  'BtlMapInfo_cf04.new'='FE59B475844CC6A11610799EA25A51495220B120AEEBB6834C3E2F660F056409'
+  'BtlMapConfig_pk.new'='F7941AEA94A32DA30BE1D5C1FA7597DA12ABA55A491373CD55304EC6645BE1D6'
+  'BtlMapConfig_pk.prev'='DB109550080D03E850F2D9E3D11E51CBCD1B997EFAB09C51A6F313EA82AEB8B1'
+  'AI설정_pk.new'='9711A31512B0327A7E6E72B148D6D75386C6C265AC7FD8470E76DB382A87B1A5'
+  'Color_cf04.new'='03C2B747609534FFDBEDB9472233378CED0C194A06873D205590E0E491F6E4F3'
+  'Z_cf04.new'='32A798C2E73BA1B8775BD9D17F1871492CE18B24F494FFCE69ACA07C1875B85B'
+  'XY_cf04.new'='B7B6F463FF3A7170839157D0E7211E4CCE5C28EAEB6FA4FCEC773A1247176F08'
+  'Pick_cf04.new'='F487968BE9AAEECAA735022C81D1DFF90E6843206A90CC33784A3D50FCF57B8C'
+  'StageData_cf03.new'='E294A6A69415384EC32DC23ECFA8E748DFBB70CBBA9EB6E97676AEC644C9545E'
+  'GridsRenderd_cf03.new'='D13A95138174A8106078BE490F77AA7487E359B1C3000DBCFD7B6E506DBA6E76'
+  'GridsRenderdStairs_cf03.new'='CB0AFE1F9EA1D95F38C2F85BB307A02F3828675017FACFF19F562758C99E682C'
+  'BtlMapInfo_cf03.new'='5CF886DC66778EC4D06CFB4FA133EDB55522C41958CDA77208B20F51AA5937BD'
+  'BtlMapInfo_cf03.prev'='A8A61A4E5479339A0B17DA4AF2BFE3F4666DC9EC3F269C3F5521E0AB4CE2F19F'
+  'Color_cf03.new'='34769A009398C0BC3EC0BE5CA8DA77E688DF68E8CB795820CB75D97EC8A9D404'
+  'Z_cf03.new'='D966F38BC5CA7711D2837E09C68E3E14F599A8BE00DA710ED80190042EF119C4'
+  'XY_cf03.new'='B859181BA30F8FB16F68AA06CEA6EF1C0C1285328B15834DD2EB875CCA285D8A'
+  'Pick_cf03.new'='89308FB0DAFFA2012129F1826F545A9EF905986368154073066566C41B9B3EFE'
+  'StageData_cf05.new'='9BB5F0CC7E3623C7F473D21211C2C850C5D50EC58F7BCB98241B02D421561831'
+  'GridsRenderd_cf05.new'='9ABD0F324E321CE7421091F64E5E8B27E69F0BA44DE6906BBE5D679463D2B1D3'
+  'BtlMapInfo_cf05.new'='5ACEFDA5523C9DBB0055166C053FA7F5AEC7633F3EEF8DA4326A9EEDE2F262DE'
+  'BtlMapInfo_cf05.prev'='EF963CA46288AFC1608C792CE424269BDD4FE8315773E09B6B326F33F7E44571'
+  'Color_cf05.new'='84A8FA617206FB4FC1B8A8AC48DD13B8E847B12F9A7D4A9104832E6A58D83659'
+  'Z_cf05.new'='52865F328BEE75E6B1281EA26EA648B41637FE9A6AAF632A76B102A1B33FC66C'
+  'XY_cf05.new'='A9CD30F7AA79B31160FD5D7103CBAB1EDF125DBD5C82661498C1BA6DAA336061'
+  'Pick_cf05.new'='39D1AEEF0CD07000C2728C9391825571C05D83D20019F0F277BE5E17299AD28E'
+  'GridsRenderdStairs_cf05.new'='480F41CCC4FC3852107BB0EDB57F5EF0C6DBCFECF2CBA369A75E7584F2E4940B'
+  'StageData_cf02.prev'='06E2C82DDB9904CD7930BE4C16074FCA5121B9BA3E7BA3260C85C2098A7B480E'
+  'GridsRenderd_cf02.prev'='2299F3600574908DC783941877F5A6B3D38AFD171FFA1B5A4A8B5C6708273F27'
+  'GridsRenderdStairs_cf02.prev'='3EEC4149F09BE5BE3F5ABF4CF36047B09CFF52BF6F52E0BD11C77525F7011DBF'
+  'BtlMapInfo_cf02.prev'='4D34A6D59F2E926CF392547D2F6BEA47A66E13DF6A1ABAD846B898012F666937'
+  'Color_cf02.prev'='9E59669CA00C52B9D0DEC8FAC48CB5F612EA6E906405B7AE32E36DB68C6EE79F'
+  'Z_cf02.prev'='0F1464D1945F94163E99918FA25D06FFE5770AE0BD1E6A843AB3A547A1277CEC'
+  'XY_cf02.prev'='1B8AE01EA1D5338FF525C012A585BBFCEE48C72300695DE2849566DCB4E4A7A8'
+  'Pick_cf02.prev'='F7D467E32916D94B2C5E058F33A116E697DFEDB04271002FEFE7817BBFCA3D06'
+  '진양_Color_KH.prev'='E3CC331424C45D36A8F18751EB3A49FCC97C3B64A11434B444502E4FB77D113C'
+  '진양_XY_KH.prev'='1FCF6DB0500C6BFD8D21590865F0CE8D94F5B2FB35117AF35E08A8CADD264484'
+  '진양_Z_KH.prev'='CA3FB707B0E5CB8E68D29FD4C129D793982EDF8809F8EEDA6F1C978BDE438640'
+  '진양_MiniMap_KH.prev'='D2A9EFDCCB82E39FDF3B9FB0CDC48F0F3211C74C97B4376DFDCF7F18570F4915'
+  '진양_MidMap_KH.prev'='F24157779AB40F4B7380DB7CF542B6E4E91E4DE6D1C60F2F61436DB398FC9CD4'
+}
+function OrigBytes($p) {
+  # 바뀐 항목의 원본: 이 폴더의 backup 이 맞으면 그것, 아니면 지금 내용과 차이 자료로 만든다. 원본 해시와 다르면 쓰지 않는다
+  $it = $p.it; $bf = Join-Path $bak ($it.name + '.orig')
+  if (Test-Path -LiteralPath $bf) { $b = [System.IO.File]::ReadAllBytes($bf); if ((HashOf $b) -eq $it.orig) { return ,$b } }
+  $k = "$($it.name).$($p.state)"; $xf = Join-Path $data "orig\$k.xr"
+  if (-not $xrSha.ContainsKey($k) -or -not (Test-Path -LiteralPath $xf)) { return $null }
+  $x = [System.IO.File]::ReadAllBytes($xf); if ((HashOf $x) -ne $xrSha[$k]) { throw "data\orig\$k.xr 파일이 손상됐습니다. 패치 묶음을 다시 받아 새 폴더에 풀어 주세요." }
+  $b = [S12Pub]::Unxor((ReadAt $p.path $p.toc[0] $it.size), $x)
+  if ((HashOf $b) -ne $it.orig) { return $null }
+  return ,$b
+}
+function OrigAt($p) {
+  # 파일 끝에 붙인 항목은 원본이 제자리에 그대로 남아 있다. 그 자리를 찾는다(없으면 -1)
+  $it = $p.it; $c = @(); $of = Join-Path $bak ($it.name + '.off'); $v = 0L
+  if ((Test-Path -LiteralPath $of) -and [long]::TryParse((Get-Content -LiteralPath $of -Raw).Trim(), [ref]$v)) { $c += $v }
+  $c += [long]$it.off; $n = (Get-Item -LiteralPath $p.path).Length
+  foreach ($a in $c) { if ($a -ge 0 -and $a + $it.size -le $n -and (HashOf (ReadAt $p.path $a $it.size)) -eq $it.orig) { return $a } }
+  return -1L
+}
+function DataEnd([string]$path) {
+  # 목차가 가리키는 자료 가운데 가장 뒤의 끝
+  $n = [int][BitConverter]::ToUInt32((ReadAt $path 4 4), 0); $b = ReadAt $path 16 (8 * $n); $m = 0L
+  for ($i = 0; $i -lt $n; $i++) { $e = [long][BitConverter]::ToUInt32($b, 8 * $i) + [long][BitConverter]::ToUInt32($b, 8 * $i + 4); if ($e -gt $m) { $m = $e } }
+  return $m
+}
 $featData = @{}
 function LoadFeat() {
   foreach ($n in $featFiles.Keys) {
@@ -677,6 +746,18 @@ public static class S12Pub
             else throw new Exception("조립법 파일이 손상됐습니다");
         }
         return PackRle(m.ToArray());
+    }
+    // 이 패치가 바꾼 것을 원본으로: [자리][길이][바뀐 것 XOR 원본] 이 이어진 자료(gzip)
+    public static byte[] Unxor(byte[] cur, byte[] gz)
+    {
+        byte[] r = Gunzip(gz), b = (byte[])cur.Clone(); int i = 0;
+        while (i < r.Length)
+        {
+            int o = (int)BitConverter.ToUInt32(r, i), n = (int)BitConverter.ToUInt32(r, i + 4); i += 8;
+            for (int k = 0; k < n; k++) b[o + k] ^= r[i + k];
+            i += n;
+        }
+        return b;
     }
     static byte[] Gunzip(byte[] b)
     {
@@ -957,17 +1038,25 @@ if (Test-Path $arcPath) {
   if ($arcOldShas -contains $arcCur) { throw $oldVer }
   if ($arcCur -ne $arcSha -and $arcPrev -notcontains $arcCur) { Clash $arcName '다른 맵 패치가 만든 같은 이름의 파일' }
 }
+# 옛 판이 든 채로 맵 파일만 없어진 게임: 먼저 원본으로 되돌린 뒤 처음부터 넣는다
+$redo = (-not $Restore) -and (-not $arcCur) -and (@($plan | Where-Object { $_.state -ne 'orig' }).Count -gt 0 -or ($hasCm -and $en -gt 0))
 if (-not $Restore -and $arcCur -ne $arcSha) {
   # 맵을 만들 때 읽을 원본이 그대로인지도 미리 본다(뒤에서 멈추면 앞에서 뺀 항목이 빠진 채가 된다)
-  foreach ($f in [S12Pub]::BadSources($game, $data, [bool]$arcCur)) { Clash $f '맵을 만들 때 읽는 원본 자료' }
+  $redoArcs = @($plan | Where-Object { $redo -and $_.state -ne 'orig' } | ForEach-Object { $_.it.arc })
+  foreach ($f in [S12Pub]::BadSources($game, $data, [bool]$arcCur)) { if ($redoArcs -notcontains $f) { Clash $f '맵을 만들 때 읽는 원본 자료' } }
 }
 if ($clash.Count) { throw (ClashText) }
-# 이 맵들이 이미 들어 있는데 원본(backup)이 이 폴더에 없으면 다른 폴더에서 넣은 것이다. 읽기만 하고 멈춘다
-# 이 폴더로 이미 전부 되돌렸으면(표시 파일) 지금 든 맵은 이 폴더가 넣은 것이 아니므로, 남은 backup 으로 빼지 않는다
+# 이미 들어 있는 맵의 원본을 구할 수 있는지 본다. 옛 폴더의 backup 이 없어도 이 묶음의 차이 자료로 만든다
 $doneMark = Join-Path $bak '되돌림.txt'; $undone = Test-Path -LiteralPath $doneMark
-$noBak = @($plan | Where-Object { ($_.state -eq 'new' -or $_.state -eq 'prev') -and ($undone -or -not (Test-Path -LiteralPath (Join-Path $bak ($_.it.name + $(if ($_.it.mode -eq 'append') { '.len' } else { '.orig' }))))) })
-if ($noBak.Count -gt 0) {
-  $haveMsg = '이미 들어 있음: 이 게임에는 다른 폴더에서 넣은 전장패치가 들어 있습니다. 아무것도 바꾸지 않았습니다.¶¶맵을 켜고 끄거나 되돌리려면 처음 넣은 폴더(backup 폴더가 있는 곳)의 적용.bat 이나 되돌리기.bat 을 써 주세요.¶앞 판에서 이 판으로 바꾸려면 이 묶음의 파일을 그 폴더에 모두 덮어쓴 뒤 그 폴더의 적용.bat 을 여세요.'
+$noOrig = @()
+foreach ($p in $plan) {
+  if ($p.state -eq 'orig') { continue }
+  if ($p.it.mode -eq 'append') { $p.at = OrigAt $p; if ($p.at -lt 0) { $noOrig += $p } }
+  elseif ($Status) { $k = "$($p.it.name).$($p.state)"; if (-not $xrSha.ContainsKey($k) -and -not (Test-Path -LiteralPath (Join-Path $bak ($p.it.name + '.orig')))) { $noOrig += $p } }
+  elseif ($Restore -or $p.state -eq 'prev' -or $redo) { $p.ob = OrigBytes $p; if (-not $p.ob) { $noOrig += $p } }
+}
+if ($noOrig.Count -gt 0) {
+  $haveMsg = '이미 들어 있음: 이 게임에 든 맵은 이 묶음만으로 원본을 되살릴 수 없습니다. 아무것도 바꾸지 않았습니다.¶¶원본이 없는 자료¶' + (@($noOrig | ForEach-Object { "- $($_.it.arc) : $($_.it.name)" }) -join '¶') + '¶¶처음 넣은 폴더(backup 폴더가 있는 곳)의 되돌리기.bat 을 써 주세요. 그 폴더가 없으면 위의 파일을 원본으로 다시 깐 뒤 이 창을 다시 열어 주세요.'
   if (-not $Status) { throw $haveMsg }
   Report "HAVE $haveMsg"; Report 'OK'; exit 0
 }
@@ -984,6 +1073,16 @@ if ($Status) {
   Report ('BASE ' + $(if ($old1) {'old'} elseif ($done) {'on'} elseif ($none) {'off'} else {'part'}))
   Report 'OK'
   exit 0
+}
+if ($redo) {
+  foreach ($a in @(@('-Restore'), @('-Pick'))) {
+    $tmp = [System.IO.Path]::GetTempFileName()
+    if ($a[0] -eq '-Restore') { Report 'STEP 옛 판을 먼저 원본으로 되돌리는 중'; & $PSCommandPath -Game $game -Restore -Out $tmp } else { & $PSCommandPath -Game $game -Pick $Pick -Out $tmp }
+    $r = @([System.IO.File]::ReadAllLines($tmp, [System.Text.Encoding]::UTF8)); [System.IO.File]::Delete($tmp)
+    $e = @($r | Where-Object { $_ -like 'ERROR *' }); if ($e.Count) { throw ($(if ($a[0] -eq '-Pick') { '옛 판은 원본으로 되돌렸지만 새로 넣지 못했습니다.¶¶' } else { '' }) + $e[0].Substring(6)) }
+    if ($r -notcontains 'OK') { throw '옛 판을 되돌리고 다시 넣는 중에 멈췄습니다. log_ 로 시작하는 파일을 봐 주세요.' }
+  }
+  Report 'OK'; exit 0
 }
 $nmBytes = $null
 $arcOk = (Test-Path -LiteralPath $arcPath) -and ($arcCur -eq $arcSha)
@@ -1009,23 +1108,24 @@ if (-not $Restore) {
   foreach ($p in $plan) {
     $it = $p.it
     if ($p.state -eq 'new') { Write-Host "건너뜀 $($it.name) (이미 적용됨)"; continue }
-    $at = $(if ($it.mode -eq 'append') { $it.off } else { $p.toc[0] })
+    $at = $p.toc[0]
     $bf = Join-Path $bak ($it.name + '.orig')
-    # 이전 판이 적용된 자리는 backup 의 원본에서 다시 만든다(위 검사에서 백업이 있는 것을 확인함)
-    if ($p.state -eq 'prev') { $ob = [System.IO.File]::ReadAllBytes($bf) } else { $ob = ReadAt $p.path $at $it.size }
-    if (-not (Test-Path $bf)) { [System.IO.File]::WriteAllBytes($bf, $ob) }
-    if ((HashOf ([System.IO.File]::ReadAllBytes($bf))) -ne $it.orig) { throw "백업 $bf 이 원본과 다릅니다." }
+    # 이전 판이 적용된 자리는 위에서 구한 원본에서 다시 만든다
+    if ($p.state -eq 'prev' -and $it.mode -ne 'append') { $ob = $p.ob } elseif ($p.state -eq 'prev') { $ob = ReadAt $p.path $p.at $it.size } else { $ob = ReadAt $p.path $at $it.size }
+    if ((HashOf $ob) -ne $it.orig) { throw "$($it.name): 원본 확인 실패" }
+    if (-not (Test-Path $bf) -or (HashOf ([System.IO.File]::ReadAllBytes($bf))) -ne $it.orig) { [System.IO.File]::WriteAllBytes($bf, $ob) }
     if ($p.built) { $nb = $p.built } elseif ($it.mode -eq 'back') { $nb = $ob } else { $nb = [System.IO.File]::ReadAllBytes((Join-Path $data $it.file)) }
     if ($it.mode -eq 'runs') { ApplyRuns $ob $nb; $nb = $ob; if ((HashOf $nb) -ne $it.new) { throw "$($it.name) 결과 확인 실패" } }
     if ($it.mode -ne 'append') {
       WriteAt $p.path $at $nb
       if ((HashOf (ReadAt $p.path $at $it.size)) -ne $it.new) { throw "$($it.name) 쓰기 확인 실패" }
     } elseif ($p.state -eq 'prev') {
-      # 앞 판이 붙여 둔 자리에 그대로 덮어쓴다(이 판 것이 더 짧다). 원래 길이 기록(.len)은 앞 판의 것을 쓴다
+      # 앞 판이 붙여 둔 자리에 그대로 덮어쓴다(이 판 것이 더 짧다)
       WriteAt $p.path $p.toc[0] $nb; SetToc $p.path $it.idx $p.toc[0] $nb.Length
       if ((HashOf (ReadAt $p.path $p.toc[0] $nb.Length)) -ne $it.new) { throw "$($it.name) 쓰기 확인 실패" }
     } else {
       $len = (Get-Item $p.path).Length
+      Set-Content -Path (Join-Path $bak ($it.name + '.off')) -Value $at -Encoding ASCII   # 원래 자리
       Set-Content -Path (Join-Path $bak ($it.name + '.len')) -Value $len -Encoding ASCII
       $newOff = [long]([Math]::Ceiling(($len + 4) / 16.0) * 16)
       if ($newOff + $nb.Length -gt [uint32]::MaxValue) { throw "묶음이 너무 큽니다: $($it.arc)" }
@@ -1056,32 +1156,12 @@ if (-not $Restore) {
   } elseif ($jpState -eq 'new') { Write-Host "건너뜀 $jpName (이미 적용됨)" }
   Write-Host ''; Write-Host '적용 완료.' -ForegroundColor Green
 } else {
-  # 되돌리기 전 검사 — 백업이 하나라도 없거나 틀리면 아무것도 쓰지 않고 멈춤 (반만 되돌아가는 것을 막음)
-  $miss = @()
-  foreach ($p in $plan) {
-    $it = $p.it
-    if ($p.state -eq 'orig') { continue }
-    if ($it.mode -ne 'append') {
-      $bf = Join-Path $bak ($it.name + '.orig')
-      if (-not (Test-Path $bf)) { $miss += $bf; continue }
-      if ((HashOf ([System.IO.File]::ReadAllBytes($bf))) -ne $it.orig) { throw "백업 $bf 이 원본과 다릅니다. 아무것도 바꾸지 않았습니다." }
-    } else {
-      $lf = Join-Path $bak ($it.name + '.len')
-      if (-not (Test-Path $lf)) { $miss += $lf; continue }
-      $len = 0L
-      if (-not [long]::TryParse((Get-Content $lf -Raw).Trim(), [ref]$len)) { throw "원래 길이 기록이 잘못됐습니다: $lf. 아무것도 바꾸지 않았습니다." }
-      if ($p.toc[0] -lt $len) { throw "$($it.name): 붙인 위치가 원래 길이보다 앞입니다. 아무것도 바꾸지 않았습니다." }
-    }
-  }
-  if ($miss.Count -gt 0) {
-    throw ("되돌리는 데 필요한 백업이 이 폴더의 backup 에 없습니다 ($($miss.Count)개, 예: $($miss[0])). " +
-           '아무것도 바꾸지 않았습니다. 이 맵들을 처음 넣은 폴더(backup 폴더가 있는 곳)의 되돌리기.bat 을 실행해 주세요.')
-  }
-  Write-Host '확인 되돌리기에 필요한 백업'
+  # 되돌릴 원본은 위 검사에서 모두 구해 두었다(하나라도 없으면 아무것도 쓰지 않고 멈춤)
   Report 'STEP 원래대로 되돌리는 중'
   if ($hasCm) {
     Set-ItemProperty -LiteralPath $exe -Name IsReadOnly -Value $false
-    foreach ($pt in $patches) { WriteAt $exe $pt[0] (FromHex $pt[1]) }; V1Clear; Write-Host "되돌림 $exeName"
+    foreach ($pt in $patches) { WriteAt $exe $pt[0] (FromHex $pt[1]) }; V1Clear
+    foreach ($pt in $patches) { if ((Hex (ReadAt $exe $pt[0] ($pt[1].Length/2))) -ne $pt[1]) { throw "$exeName 되돌리기 확인 실패" } }; Write-Host "되돌림 $exeName"
   }
   if ($jpBytes) {
     Set-ItemProperty -LiteralPath $jpExe -Name IsReadOnly -Value $false
@@ -1090,29 +1170,26 @@ if (-not $Restore) {
     Write-Host "되돌림 $jpName"
   }
   if (Test-Path $arcPath) { Set-ItemProperty -LiteralPath $arcPath -Name IsReadOnly -Value $false; Remove-Item -LiteralPath $arcPath -Force; Write-Host "삭제 $arcName" }
-  [array]::Reverse($plan)
+  $cutArcs = @{}
   foreach ($p in $plan) {
     $it = $p.it
     if ($p.state -eq 'orig') { continue }
     if ($it.mode -ne 'append') {
-      $bf = Join-Path $bak ($it.name + '.orig')
-      if (-not (Test-Path $bf)) { throw "백업 파일이 없습니다: $bf" }
-      $ob = [System.IO.File]::ReadAllBytes($bf)
-      if ((HashOf $ob) -ne $it.orig) { throw "백업 $bf 이 원본과 다릅니다." }
-      WriteAt $p.path $p.toc[0] $ob
+      WriteAt $p.path $p.toc[0] $p.ob
       if ((HashOf (ReadAt $p.path $p.toc[0] $it.size)) -ne $it.orig) { throw "$($it.name) 되돌리기 확인 실패" }
     } else {
-      $lf = Join-Path $bak ($it.name + '.len')
-      if (-not (Test-Path $lf)) { throw "원래 길이 기록이 없습니다: $lf" }
-      $len = [long](Get-Content $lf -Raw).Trim()
-      if ($p.toc[0] -lt $len) { throw "$($it.name): 붙인 위치가 원래 길이보다 앞입니다." }
-      SetToc $p.path $it.idx $it.off $it.size
-      $fs = [System.IO.File]::Open($p.path, 'Open', 'ReadWrite', 'None')
-      try { if ($fs.Length -gt $len) { $fs.SetLength($len) } } finally { $fs.Close() }
+      SetToc $p.path $it.idx $p.at $it.size
+      if (-not $cutArcs.ContainsKey($p.path) -or $p.toc[0] -lt $cutArcs[$p.path]) { $cutArcs[$p.path] = [long]$p.toc[0] }
       $t = TocOf $p.path $it.idx
-      if ($t[0] -ne $it.off -or $t[1] -ne $it.size -or (HashOf (ReadAt $p.path $it.off $it.size)) -ne $it.orig) { throw "$($it.name) 되돌리기 확인 실패" }
+      if ($t[0] -ne $p.at -or $t[1] -ne $it.size) { throw "$($it.name) 되돌리기 확인 실패" }
     }
     Write-Host "되돌림 $($it.name)"
+  }
+  foreach ($f in @($cutArcs.Keys)) {
+    # 끝에 붙였던 것을 잘라 낸다. 원래 파일은 마지막 자료 뒤에 4바이트가 더 있다. 다른 모드가 그 뒤에 붙인 것이 있으면 거기까지 남긴다
+    $end = (DataEnd $f) + 4
+    $fs = [System.IO.File]::Open($f, 'Open', 'ReadWrite', 'None')
+    try { if ($fs.Length -gt $end) { $fs.SetLength($end) } } finally { $fs.Close() }
   }
   Write-Host ''; if (Test-Path -LiteralPath $bak) { [System.IO.File]::WriteAllText($doneMark, '이 폴더로 넣은 것을 모두 되돌린 뒤라는 표시입니다.') }
   Write-Host '되돌리기 완료.' -ForegroundColor Green

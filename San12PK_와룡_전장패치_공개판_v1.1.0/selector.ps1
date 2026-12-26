@@ -178,7 +178,7 @@ function ShowFirst() {
 }
 function ShowDone() {
   $im = LoadPic 'done'; if (-not $im) { return $false }
-  $S.view = 'done'; ShowRight $im '적용이 끝났습니다' "평소처럼 게임을 실행하세요.`r`n`r`n이 폴더의 backup 폴더는 되돌릴 때 필요하니 지우지 마세요."
+  $S.view = 'done'; ShowRight $im '적용이 끝났습니다' "평소처럼 게임을 실행하세요.`r`n`r`n되돌리려면 이 창의 «전부 되돌리기»나 되돌리기.bat 을 쓰세요."
   $gv.ClearSelection(); return $true
 }
 function Redraw() { if ($S.view -eq 'done') { [void](ShowDone) } elseif ($S.view -ne 'first') { ShowDetail $S.sel } }
@@ -306,7 +306,7 @@ function FinishJob() {
   }
   $S.ready = $true; $S.busy = $false; Refresh-View; Redraw
   switch ($S.after) {
-    'apply'   { $lbSum.ForeColor = $cIn; $lbSum.Text = '적용이 끝났습니다. 평소처럼 게임을 실행하세요.'; if (-not (ShowDone)) { Say "적용이 끝났습니다.`n평소처럼 게임을 실행하세요.`n`n이 폴더의 backup 폴더는 되돌릴 때 필요하니 지우지 마세요." 'Information' } }
+    'apply'   { $lbSum.ForeColor = $cIn; $lbSum.Text = '적용이 끝났습니다. 평소처럼 게임을 실행하세요.'; if (-not (ShowDone)) { Say "적용이 끝났습니다.`n평소처럼 게임을 실행하세요.`n`n되돌리려면 이 창의 «전부 되돌리기»나 되돌리기.bat 을 쓰세요." 'Information' } }
     'restore' {
       $left = @($opts | Where-Object { $S.lock[$_.id] -like $clash })
       $lbSum.ForeColor = $cIn; $lbSum.Text = '전부 되돌렸습니다.'
