@@ -1,4 +1,4 @@
-﻿# 삼국지12 PK 와룡 전장패치 v1.0.0 (신 맵 단독판) — 창과 되돌리기.bat 이 부르는 곳
+﻿# 삼국지12 PK 와룡 전장패치 v1.1.0 (신 맵 단독판) — 창과 되돌리기.bat 이 부르는 곳
 #   게임 폴더를 찾고, 다른 모드가 바꾼 파일을 살핀 뒤 patch.ps1 을 부릅니다.
 #   옵션은 patch.ps1 과 같습니다: -Status, -Pick 이름들|default|all|none, -Restore, -Game, -Out
 param([switch]$Restore, [string]$Game = '', [string]$Pick = 'default', [switch]$Status, [string]$Out = '')

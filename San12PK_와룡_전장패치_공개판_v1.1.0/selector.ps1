@@ -1,11 +1,11 @@
-﻿# 와룡 전장패치 v1.0.0 (신 맵 단독판) — 골라서 적용하는 창 (Windows PowerShell 5.1, 적용.bat 이 엶)
+﻿# 와룡 전장패치 v1.1.0 (신 맵 단독판) — 골라서 적용하는 창 (Windows PowerShell 5.1, 적용.bat 이 엶)
 #   이 창은 고르기만 합니다. 게임 파일을 읽고 쓰는 일은 모두 run.ps1 이 합니다(상태 읽기 -Status, 적용 -Pick, 되돌리기 -Restore).
 #   -NoShow : 창을 만들기만 하고 띄우지 않음(시험용)
 param([switch]$NoShow)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 $here = $PSScriptRoot
-$title = '와룡 전장패치 v1.0.0 - 맵 골라서 적용하기'
+$title = '와룡 전장패치 v1.1.0 - 맵 골라서 적용하기'
 $patchPs = Join-Path $here 'run.ps1'
 $rememberFile = Join-Path $here 'game_folder.txt'   # 직접 고른 게임 폴더를 기억
 trap { [void][System.Windows.Forms.MessageBox]::Show("창을 여는 중 오류가 났습니다. 게임 파일은 바꾸지 않았습니다.`n`n$_", $title, 'OK', 'Error'); break }
@@ -30,10 +30,10 @@ $opts = @(
   (M 'bm' 'h' '백마' '업' '복양' "성문 1개 (내구 800)`r`n병법진 1개, 중립 진 2개" $true)
   (M 'sy' 'h' '상용' '양양' '상용' "성문 2개 (내구 800, 800)`r`n병법진 1개, 강화진 5개" $true)
   (M 'sj' 'h' '석정' '수춘' '여강' "성문 1개 (내구 1200)`r`n병법진 1개, 강화진 3개, 중립 진 1개" $true)
-  (M 'sz' 'h' '소요진' '여강' '수춘' "맵 모양은 원래 수춘 맵과 같고, 성문과 진의 내구만 다릅니다.`r`n성문 내구 1200과 200, 병법진 300, 강화진 100" $true)
+  (M 'sz' 'h' '소요진' '여강' '수춘' "낙양 맵을 그대로 빌려 쓰고, 성문과 진의 내구만 다릅니다.`r`n성문 내구 1200과 200, 병법진 300, 강화진 100" $true)
   (M 'yk' 'h' '역경' '남피' '계' "성문 3개 (내구 1200, 400, 200)`r`n병법진 1개, 강화진 2개, 중립 진 1개" $true)
-  (M 'ys' 'h' '유수구' '수춘' '건업' "성이 없는 맵입니다.`r`n병법진 1개, 강화진 2개" $true)
-  (M 'yl' 'h' '이릉' '영안' '강릉' "성문 1개 (내구 1200)`r`n병법진 1개, 강화진 5개`r`n강화진 5개는 처음부터 공격하는 쪽 것입니다." $true)
+  (M 'ys' 'h' '유수구' '수춘' '건업' "성이 없는 맵입니다.`r`n병법진 1개, 중립 진 2개" $true)
+  (M 'yl' 'h' '이릉' '영안' '강릉' "성문 1개 (내구 1200)`r`n병법진 1개, 중립 진 5개" $true)
   (M 'jp' 'h' '장판파' '신야' '양양' "성문 3개 (내구 1200, 1200, 200)`r`n병법진 1개, 강화진 2개, 중립 진 2개" $true)
   (M 'gj' 'c' '숲·절벽' '운남' '강주' "성문 3개 (내구 1200, 600, 200)`r`n병법진 1개, 강화진 2개, 중립 진 1개" $false)
   (M 'ml' 'c' '장성' '강릉' '무릉' "성문 3개 (내구 1100, 800, 800)`r`n병법진 1개, 강화진 2개, 중립 진 1개" $false)
@@ -178,7 +178,7 @@ function ShowFirst() {
 }
 function ShowDone() {
   $im = LoadPic 'done'; if (-not $im) { return $false }
-  $S.view = 'done'; ShowRight $im '적용이 끝났습니다' "평소처럼 게임을 실행하세요.`r`n`r`n이 폴더의 backup 폴더는 되돌릴 때 필요하니 지우지 마세요."
+  $S.view = 'done'; ShowRight $im '적용이 끝났습니다' "평소처럼 게임을 실행하세요.`r`n`r`n되돌리려면 이 창의 «전부 되돌리기»나 되돌리기.bat 을 쓰세요."
   $gv.ClearSelection(); return $true
 }
 function Redraw() { if ($S.view -eq 'done') { [void](ShowDone) } elseif ($S.view -ne 'first') { ShowDetail $S.sel } }
@@ -221,7 +221,7 @@ function Refresh-View() {
   if (-not $S.ready) { return }
   if ($S.jpOnly) { $lbSum.Text = $(if ($need) { '일본판만 있습니다. 적용하면 대전맵 3곳과 항상 들어가는 것이 들어갑니다.' } else { '일본판에 모두 들어 있습니다.' }) }
   elseif ($S.base -eq 'off') { $lbSum.Text = "처음 적용합니다. 고른 것 $(@($opts | Where-Object { $S.on[$_.id] }).Count)개를 넣습니다." }
-  elseif ($S.base -eq 'old') { $lbSum.Text = '앞서 받은 v1.0.0 이 들어 있습니다. 적용하기를 누르면 이 묶음의 것으로 바뀝니다.' }
+  elseif ($S.base -eq 'old') { $lbSum.Text = '앞서 받은 전장패치가 들어 있습니다. 적용하기를 누르면 이 묶음의 것으로 바뀝니다.' }
   elseif ($ch.Count -gt 0) {
     $w = @($ch | ForEach-Object { "$($_[0]) $($_[1])" })
     $lbSum.Text = "바뀌는 것 $($ch.Count)개: " + $(if ($w.Count -gt 4) { ($w[0..3] -join ', ') + ' 등' } else { $w -join ', ' })
@@ -306,7 +306,7 @@ function FinishJob() {
   }
   $S.ready = $true; $S.busy = $false; Refresh-View; Redraw
   switch ($S.after) {
-    'apply'   { $lbSum.ForeColor = $cIn; $lbSum.Text = '적용이 끝났습니다. 평소처럼 게임을 실행하세요.'; if (-not (ShowDone)) { Say "적용이 끝났습니다.`n평소처럼 게임을 실행하세요.`n`n이 폴더의 backup 폴더는 되돌릴 때 필요하니 지우지 마세요." 'Information' } }
+    'apply'   { $lbSum.ForeColor = $cIn; $lbSum.Text = '적용이 끝났습니다. 평소처럼 게임을 실행하세요.'; if (-not (ShowDone)) { Say "적용이 끝났습니다.`n평소처럼 게임을 실행하세요.`n`n되돌리려면 이 창의 «전부 되돌리기»나 되돌리기.bat 을 쓰세요." 'Information' } }
     'restore' {
       $left = @($opts | Where-Object { $S.lock[$_.id] -like $clash })
       $lbSum.ForeColor = $cIn; $lbSum.Text = '전부 되돌렸습니다.'
