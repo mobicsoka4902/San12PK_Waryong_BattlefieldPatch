@@ -29,7 +29,7 @@ function Load($f,$n,$h){
   if($x.Length -ne $n -or (Get-FileHash -LiteralPath $p).Hash -ne $h){ Die "data\$f 이 이 판의 것이 아닙니다. 묶음을 다시 받아 주세요." 6 }
   return ,$x
 }
-[byte[]]$Code1=Load 'code1.bin' 3984 '7937087860404FB407E80E4377A40193A5764C6D554C8D36169789CC18E9C43E'
+[byte[]]$Code1=Load 'code1.bin' 3984 'C7EF8649ED84367A2C27E846040F5DC81BDCBF0579D891A581734C6AE9005860'
 [byte[]]$Code2=Load 'code2.bin' 641 '569D34E1C9B7B6732CE37D912E01412548784B82842E90A59B252E244B1EE423'
 $R=@(
   @{Off=0x10848E; Old=[byte[]](0xE8,0x0D,0xE7,0x03,0x00); New=[byte[]](0xE8,0x71,0xF0,0x04,0x37)},

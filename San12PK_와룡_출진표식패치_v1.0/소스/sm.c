@@ -94,8 +94,10 @@ static void card(u8*sp){
     u32 id=**(u32**)(o+4)&0xfff; if(id>=1536) return;
     u8*s=(u8*)0x3736c500+id*0x300;
     if(s[0]!=2||s[5]>2) return;
-    int code=*(u16*)(s+0x98),chief;
-    if(code>=798&&code<=855) chief=1; else if(code>=700&&code<=706) chief=0; else return;
+    /* 첫째 등짝 글이 「총대장」「부대장」으로 시작하는가(7.91 과 와롵특기 모두 이렇게 적혀 있음) */
+    u8*n=(u8*)0x374b2650+id*64; int chief;
+    if(D(n,2)!=0xb5fb5de8) return;
+    if(*(u16*)n==0xcafa) chief=1; else if(*(u16*)n==0xe8fa) chief=0; else return;
 
     for(i=pos=0;i<me;i++) if(D(b,i*16)&&I(b,i*16+8)>0) pos++;
     v[0]=f_lead(o);

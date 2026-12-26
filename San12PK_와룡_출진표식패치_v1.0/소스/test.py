@@ -4,8 +4,8 @@ dc=open('/tmp/w/s0.dc','rb').read()
 def slot(n): q=0x3736C500-0x37366000+n*0x300; return dc[q:q+0x100]
 K=[]
 for n in range(1536):
-    s=slot(n);c=struct.unpack_from('<H',s,0x98)[0]
-    K.append('C' if s[0]==2 and s[5]<=2 and 798<=c<=855 else 'B' if s[0]==2 and s[5]<=2 and 700<=c<=706 else None)
+    s=slot(n);c=dc[0x14c650+n*64:][:6].hex()   # 첫째 등짝 글: 총대장 / 부대장
+    K.append(({'facae85dfbb5':'C','fae8e85dfbb5':'B'}.get(c)) if s[0]==2 and s[5]<=2 else None)
 special=[n for n in range(1536) if K[n]]; print('대상',K.count('C'),K.count('B'))
 def judge(n,ab,pos,typ):
     U=H+0x330000; W(U+8,U+0x100); W(U+0x14,pos)
