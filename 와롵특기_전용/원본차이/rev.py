@@ -2,6 +2,8 @@
 python3 -I rev.py <묶음 폴더> <바뀐 자리를 원본으로 돌리는 차이 자료(.xr) 폴더>"""
 import sys, os, re, hashlib, shutil, gzip
 O, X = sys.argv[1:3]; F = O + '/patch.ps1'; s = open(F, encoding='utf-8-sig', newline='').read(); crlf = '\r\n' in s; s = s.replace('\r\n', '\n')
+def sub1(t, a, b):
+    assert t.count(a) == 1, a; return t.replace(a, b)
 def sub(*R):
     global s
     for a, b in R: assert s.count(a) == 1, (s.count(a), a[:120]); s = s.replace(a, b)
@@ -117,4 +119,15 @@ cut("  [array]::Reverse($plan)\n", "  Write-Host ''; if (Test-Path -LiteralPath 
     try { if ($fs.Length -gt $end) { $fs.SetLength($end) } } finally { $fs.Close() }
   }
 """)
+# 다른 프로그램(탐색기, 백신)이 파일을 잠깐 잡고 있어도 멈추지 않게: 쓰려고 열 때 몇 번 다시 해 본다
+K = "[System.IO.File]::Open("; n0 = s.count("'Open', 'ReadWrite', 'None')"); assert n0 >= 3
+s = re.sub(r"\[System\.IO\.File\]::Open\(([^,()]+), 'Open', 'ReadWrite', 'None'\)", r"(OpenRW \1)", s); assert "'Open', 'ReadWrite', 'None')" not in s
+s = sub1(s, "function ReadAt($path, [long]$off, [int]$size) {", """function OpenRW($path) {
+  # 혼자 쓰려고 연다. 다른 프로그램이 잠깐 잡고 있으면 조금 기다렸다 다시 해 본다(6초쯤까지)
+  for ($try = 0; ; $try++) {
+    try { return [System.IO.File]::Open($path, 'Open', 'ReadWrite', 'None') }
+    catch [System.IO.IOException] { if ($try -ge 20) { throw }; Start-Sleep -Milliseconds 300 }
+  }
+}
+function ReadAt($path, [long]$off, [int]$size) {""")
 open(F, 'w', encoding='utf-8-sig', newline='').write(s.replace('\n', '\r\n') if crlf else s); print('ok', len(H), sum(os.path.getsize(f'{O}/data/orig/{x}') for x in os.listdir(O + '/data/orig')))

@@ -340,7 +340,7 @@ $featFiles = @{
 }
 $exe = Join-Path $game $exeName; $jpExe = Join-Path $game $jpName
 $hasCm = Test-Path -LiteralPath $exe; $hasJp = Test-Path -LiteralPath $jpExe
-$arcName = 'resfiles_newmap.bin'; $arcSha = 'FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFE'; $arcPrev = @('20019E693A3FA0AF47ACF8D0499EB87887B716AE7C241F95B024AA4A95D249A0', '658CD82973F95F3486105E3859814835A08BB4BB2A96DEC30FE1DA2CA4F17B8D')   # arcPrev = 앞서 올린 전장패치 v1.0.0, 와롵특기 전용 v1.1.0 이 만든 것
+$arcName = 'resfiles_newmap.bin'; $arcSha = 'C3DFD1855F5FBA1BCB2202BF950441CCB80C87C32FAD009CFB44D1C6452C25C6'; $arcPrev = @('20019E693A3FA0AF47ACF8D0499EB87887B716AE7C241F95B024AA4A95D249A0', '658CD82973F95F3486105E3859814835A08BB4BB2A96DEC30FE1DA2CA4F17B8D')   # arcPrev = 앞서 올린 전장패치 v1.0.0, 와롵특기 전용 v1.1.0 이 만든 것
 $dwShas = @('62CAD0B408489437788ABE72AE18DF18374D5C704E0FB619A031DCE350FD742A', 'F2C6985FA353C985F4B39BEE5719C29FA7E9FF5F96F7DEA04E0015F6D6F6C70B', '0CCD20008D25FDAC2AF466772B6C1BF4622BD66036279607EA19809288A378B7')   # 덕왕패치 v1.2.0 / v1.1.0 / v1.0.0 이 만든 것
 $nmSha = 'FFC63B48232B86970B69FD49E62BD45C0990376C3D99E4AA9F65CB3AF75E92F7'   # data\newmap.txt (줄 끝 문자 CR 빼고 계산)
 # 앞서 올린 v1.0.0, v1.1.0 이 실행 파일에 써 둔 값 중 이 판이 다르게 쓰는 자리: (파일 자리, 앞 값, 지금 값). 앞 값이면 이 판 것으로 보고 이어받는다
@@ -382,6 +382,13 @@ function JpBuild([byte[]]$src, [bool]$toNew) {
   }
   return ,$b
 }
+function OpenRW($path) {
+  # 혼자 쓰려고 연다. 다른 프로그램이 잠깐 잡고 있으면 조금 기다렸다 다시 해 본다(6초쯤까지)
+  for ($try = 0; ; $try++) {
+    try { return [System.IO.File]::Open($path, 'Open', 'ReadWrite', 'None') }
+    catch [System.IO.IOException] { if ($try -ge 20) { throw }; Start-Sleep -Milliseconds 300 }
+  }
+}
 function ReadAt($path, [long]$off, [int]$size) {
   $fs = [System.IO.File]::Open($path, 'Open', 'Read', 'ReadWrite')
   try { $buf = New-Object byte[] $size; $null = $fs.Seek($off, 'Begin'); $n = 0
@@ -389,7 +396,7 @@ function ReadAt($path, [long]$off, [int]$size) {
         if ($n -ne $size) { throw "읽기 실패: $path" }; return ,$buf } finally { $fs.Close() }
 }
 function WriteAt($path, [long]$off, [byte[]]$buf) {
-  $fs = [System.IO.File]::Open($path, 'Open', 'ReadWrite', 'None')
+  $fs = (OpenRW $path)
   try { $null = $fs.Seek($off, 'Begin'); $fs.Write($buf, 0, $buf.Length); $fs.Flush() } finally { $fs.Close() }
 }
 $newLines = @(617323L, 327748L, 327331L, 623187L, 281572L, 282132L, 235479L)                       # v1.1.0 에서 생긴 줄
@@ -1133,7 +1140,7 @@ if (-not $Restore) {
       Set-Content -Path (Join-Path $bak ($it.name + '.len')) -Value $len -Encoding ASCII
       $newOff = [long]([Math]::Ceiling(($len + 4) / 16.0) * 16)
       if ($newOff + $nb.Length -gt [uint32]::MaxValue) { throw "묶음이 너무 큽니다: $($it.arc)" }
-      $fs = [System.IO.File]::Open($p.path, 'Open', 'ReadWrite', 'None')
+      $fs = (OpenRW $p.path)
       try { $fs.SetLength($newOff + $nb.Length + 4); $null = $fs.Seek($newOff, 'Begin'); $fs.Write($nb, 0, $nb.Length); $fs.Flush() } finally { $fs.Close() }
       SetToc $p.path $it.idx $newOff $nb.Length
       $t = TocOf $p.path $it.idx
@@ -1192,7 +1199,7 @@ if (-not $Restore) {
   foreach ($f in @($cutArcs.Keys)) {
     # 끝에 붙였던 것을 잘라 낸다. 원래 파일은 마지막 자료 뒤에 4바이트가 더 있다. 다른 모드가 그 뒤에 붙인 것이 있으면 거기까지 남긴다
     $end = (DataEnd $f) + 4
-    $fs = [System.IO.File]::Open($f, 'Open', 'ReadWrite', 'None')
+    $fs = (OpenRW $f)
     try { if ($fs.Length -gt $end) { $fs.SetLength($end) } } finally { $fs.Close() }
   }
   Write-Host ''; if (Test-Path -LiteralPath $bak) { [System.IO.File]::WriteAllText($doneMark, '이 폴더로 넣은 것을 모두 되돌린 뒤라는 표시입니다.') }
