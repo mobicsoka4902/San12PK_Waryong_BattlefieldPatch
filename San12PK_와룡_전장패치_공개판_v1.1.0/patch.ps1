@@ -339,7 +339,7 @@ $featFiles = @{
 }
 $exe = Join-Path $game $exeName; $jpExe = Join-Path $game $jpName
 $hasCm = Test-Path -LiteralPath $exe; $hasJp = Test-Path -LiteralPath $jpExe
-$arcName = 'resfiles_newmap.bin'; $arcSha = '8025797A2E9D0F6680CB0D8D7A8094E03043BA70D24481D40DEAE525C0F77315'; $arcPrev = @('20019E693A3FA0AF47ACF8D0499EB87887B716AE7C241F95B024AA4A95D249A0', '658CD82973F95F3486105E3859814835A08BB4BB2A96DEC30FE1DA2CA4F17B8D')   # arcPrev = 앞서 올린 전장패치 v1.0.0, 와롵특기 전용 v1.1.0 이 만든 것
+$arcName = 'resfiles_newmap.bin'; $arcSha = 'FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFE'; $arcPrev = @('20019E693A3FA0AF47ACF8D0499EB87887B716AE7C241F95B024AA4A95D249A0', '658CD82973F95F3486105E3859814835A08BB4BB2A96DEC30FE1DA2CA4F17B8D')   # arcPrev = 앞서 올린 전장패치 v1.0.0, 와롵특기 전용 v1.1.0 이 만든 것
 $dwShas = @('62CAD0B408489437788ABE72AE18DF18374D5C704E0FB619A031DCE350FD742A', 'F2C6985FA353C985F4B39BEE5719C29FA7E9FF5F96F7DEA04E0015F6D6F6C70B', '0CCD20008D25FDAC2AF466772B6C1BF4622BD66036279607EA19809288A378B7')   # 덕왕패치 v1.2.0 / v1.1.0 / v1.0.0 이 만든 것
 $nmSha = 'FFC63B48232B86970B69FD49E62BD45C0990376C3D99E4AA9F65CB3AF75E92F7'   # data\newmap.txt (줄 끝 문자 CR 빼고 계산)
 # 앞서 올린 v1.0.0, v1.1.0 이 실행 파일에 써 둔 값 중 이 판이 다르게 쓰는 자리: (파일 자리, 앞 값, 지금 값). 앞 값이면 이 판 것으로 보고 이어받는다
@@ -818,7 +818,7 @@ public static class S12Pub
     }
     // 조립에 쓸 게임 원본 가운데 내용이 다른 것이 든 파일 이름들. 읽기만 한다
     // 앞 판이 만든 파일에서 옮기지 않고 게임 원본에서 다시 만들 것: v1.1.0 에서 고친 맵 자료
-    static readonly string[] Fixed = { "v/bm_MiniMap_bf19_KS.rz", "v/bw_MiniMap_bf27_HS.rz", "v/gd_MiniMap_bf16_CG.rz", "v/gd_StageData_bf16_CG.rz", "v/jp_BmpMapColor_s_bf24_KH.rz", "v/jp_BtlMapInfo_BF24_Fixed.rz", "v/jp_BtlObjRelocatable_bf24_pk23.mz", "v/jp_MiniMap_bf24_KH.rz", "v/jp_StageData_bf24_KH.rz", "v/jp_jp_23pk73.rz", "v/jq_StageData_CF01_CG.rz", "v/jt_MiniMap_bf10_KH.rz", "v/jt_StageData_bf10_KH.rz", "v/sj_MiniMap_bf21_HS.rz", "v/sj_StageData_bf21_HS.rz", "v/sy_MiniMap_bf25_SH.rz", "v/yk_MiniMap_bf18_HS.rz", "v/yl_BtlObjRelocatable_bf13_pk12.mz", "v/yl_MiniMap_bf13_KS.rz", "v/yl_StageData_bf13_KS.rz", "v/yl_yl_23pk75.rz", "v/ys_MiniMap_bf26_HS.rz" };
+    static readonly string[] Fixed = { "v/bm_MiniMap_bf19_KS.rz", "v/bw_MiniMap_bf27_HS.rz", "v/gd_MiniMap_bf16_CG.rz", "v/gd_StageData_bf16_CG.rz", "v/jp_BmpMapColor_s_bf24_KH.rz", "v/jp_BtlMapInfo_BF24_Fixed.rz", "v/jp_BtlObjRelocatable_bf24_pk23.mz", "v/jp_MiniMap_bf24_KH.rz", "v/jp_StageData_bf24_KH.rz", "v/jp_jp_23pk73.rz", "v/jq_StageData_CF01_CG.rz", "v/jt_MiniMap_bf10_KH.rz", "v/jt_StageData_bf10_KH.rz", "v/sj_MiniMap_bf21_HS.rz", "v/sj_StageData_bf21_HS.rz", "v/sy_MiniMap_bf25_SH.rz", "v/yk_MiniMap_bf18_HS.rz", "v/yk_StageData_bf18_HS.rz", "v/yl_BtlObjRelocatable_bf13_pk12.mz", "v/yl_MiniMap_bf13_KS.rz", "v/yl_StageData_bf13_KS.rz", "v/yl_yl_23pk75.rz", "v/ys_MiniMap_bf26_HS.rz" };
     static bool Redo(string[] e) { return (e[3] == "runz" && Array.IndexOf(Fixed, e[8]) >= 0) || (e[3] == "mixz" && Array.IndexOf(Fixed, e[7]) >= 0); }
     public static string[] BadSources(string game, string data, bool redoOnly)
     {
