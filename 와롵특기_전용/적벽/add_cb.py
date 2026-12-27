@@ -21,6 +21,8 @@ for x in E:
         k0 = c - o + 1
 for c, (a, b) in OUT.items(): v1.append((c, a, b))
 for a, (m, b) in new.items(): s = one(s, m[0], f"  @({a}L,'{m[2]}','{b.hex().upper()}')")
+zero = [r for r in v1 if not int(r[1], 16)]; v1 = [r for r in v1 if int(r[1], 16)]     # 앞 판이 비워 둔 자리는 원본도 비어 있어 $v1Sites 에 두면 안 넣은 게임이 «옛 판»으로 읽힘 → $newFill
+s = one(s, "\n$newFill = @(", "\n$newFill = @(" + ''.join(f"@({o}L, '{b}'), " for o, _, b in zero))
 s = one(s, "\n$v1Sites = @(\n", "\n$v1Sites = @(\n" + ''.join(f"  @({o}L,'{a}','{b}'),{'   # 적벽: 광정·분지가 쓰던 자리와 빈자리 (아래 ' + str(len(v1)) + '줄)' if k == 0 else ''}\n" for k, (o, a, b) in enumerate(v1)))
 # 2. 맵 목록
 s = one(s, "@(@(32867360L,11,200), @(32887559L,11,255), @(32874892L,255,11))", "@(@(32887559L,11,255), @(32874892L,255,11))")
