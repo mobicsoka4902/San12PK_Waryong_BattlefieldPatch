@@ -1,5 +1,5 @@
 N	256
-LEN	505016912
+LEN	546895276
 E	9	495907360	file	v/mid_kj.g1t
 E	10	495907360	file	v/mid_kj.g1t
 E	11	2099304	file	mid_cf03.g1t
@@ -178,3 +178,17 @@ E	183	500676856	file	v/syn_BtlObjRelocatable_bf25_pk51.s12
 E	184	500679044	mixz	resfiles_25_pk.bin	24	f724f8818181fcd0041be8bf81d393473a73eba9	v/syn_BtlObjRelocatable_bf25_pk24.mz
 E	185	504978512	runz	resfiles_23_pk.bin	73	19200	07f69d85d34833bf711223fff57ad3359b568ada,c59a3b9dc58bf11c42cc101aaa62dabf6de20be1,f276894b8b89743cbe63e36ffe732a62f53e7533,5b83864fda3d5047815f7b779eaa2d71c1beb3ac	v/sy_sy_23pk73.rz
 E	186	504997712	runz	resfiles_23_pk.bin	73	19200	07f69d85d34833bf711223fff57ad3359b568ada,c59a3b9dc58bf11c42cc101aaa62dabf6de20be1,f276894b8b89743cbe63e36ffe732a62f53e7533,5b83864fda3d5047815f7b779eaa2d71c1beb3ac,9946c11fd506dce894288b59cb2df47ea53dd6a9,c6a8c2807a07e8d712d4b2dfdc499592bdc00a1f	v/gd_gd_23pk73.rz
+E	187	505016912	runz	resfiles_03.bin	329	526364	a92fa6f9fd07a487360e708b70e2fefef3b9aed6	v/cb_StageData_cb.rz
+E	188	505543280	runz	resfiles_02.bin	5	516112	0c3949d70c067fe7ab78acf4addaccf175a7ce68	v/cb_Bmp2WorldTbl_cb.rz
+E	189	506059392	runz	resfiles_03.bin	203	528400	0d9a41d9a3e59c361ec166fee3d5ecb5cd78dac0	v/cb_GridsRenderdFlat_s_cb.rz
+E	190	506587792	runz	resfiles_03.bin	230	528400	9a414b7c5ff4cfa3319c6f60305391650ef54764	v/cb_GridsRenderdStairs_s_cb.rz
+E	191	507116192	runz	resfiles_03.bin	257	528400	28a9b58e4221fd99550ee32e20f5dcc44f69c238	v/cb_GridsRenderd_s_cb.rz
+E	192	507644592	runz	resfiles_02.bin	69	16515072	397d6ed456d66726a5f8a4949954cde5fe1b9dc6	v/cb_BmpMapColor_s_cb.rz
+E	193	524159664	runz	resfiles_03.bin	42	8257536	e9ef736d4d7ad4d3996feaa6fb2f8a72a6c2ed37	v/cb_BmpMapXY_s_cb.rz
+E	194	532417200	runz	resfiles_03.bin	87	8257536	274626d0a0610ecd61ee483e74c23b928c8927d3	v/cb_BmpMapZ_s_cb.rz
+E	195	540674736	runz	resfiles_03.bin	321	262188	57afb73c14579507e1166367c33730c71031786e	v/cb_MiniMap_cb.rz
+E	196	540936928	runz	resfiles_03.bin	95	1132544	3f7126d0ad972182fb0b1aca7b8e03d2e73f9997	v/cb_BtlMapInfo_CB.rz
+E	197	542069472	file	v/cb_BtlObjRelocatable_cb.s12
+E	198	542070832	file	v/cb_BtlObjRelocatable_cb.LZP
+E	199	545827456	runz	resfiles_23_pk.bin	73	19200	07f69d85d34833bf711223fff57ad3359b568ada,c59a3b9dc58bf11c42cc101aaa62dabf6de20be1,f276894b8b89743cbe63e36ffe732a62f53e7533,5b83864fda3d5047815f7b779eaa2d71c1beb3ac,9946c11fd506dce894288b59cb2df47ea53dd6a9,c6a8c2807a07e8d712d4b2dfdc499592bdc00a1f	v/cb_cb_23pk73.rz
+E	200	545846656	file	v/mid_cb.g1t
