@@ -117,7 +117,7 @@
 
 
 바뀌는 파일
-  - San12PK CostModZ.exe              65곳 수정 (원본은 backup 에 보관)
+  - San12PK CostModZ.exe              66곳 수정 (원본은 backup 에 보관)
   - San12PK.exe (일본판)              같은 내용 수정 + 파일 끝에 코드 구역 덧붙임(원본은 backup 에 보관)
   - resfiles_00.bin / 05_pk.bin / 23_pk.bin   대전맵 파일 제자리 수정 + 그림묶음·오브젝트를 묶음 끝에 덧붙임
   - resfiles_newmap.bin               새로 만듦(약 505MB)
