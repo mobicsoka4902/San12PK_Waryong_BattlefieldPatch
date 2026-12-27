@@ -192,9 +192,9 @@ E	197	564800432	file	v/cb_BtlObjRelocatable_cb.s12
 E	198	564801792	file	v/cb_BtlObjRelocatable_cb.LZP
 E	199	568558416	runz	resfiles_23_pk.bin	73	19200	07f69d85d34833bf711223fff57ad3359b568ada,c59a3b9dc58bf11c42cc101aaa62dabf6de20be1,f276894b8b89743cbe63e36ffe732a62f53e7533,5b83864fda3d5047815f7b779eaa2d71c1beb3ac,9946c11fd506dce894288b59cb2df47ea53dd6a9,c6a8c2807a07e8d712d4b2dfdc499592bdc00a1f	v/cb_cb_23pk73.rz
 E	200	568577616	file	v/mid_cb.g1t
-E	201	505016912	runz	resfiles_03.bin	337	526364	0df7f123e5135c6523f494b810d57589df1001d5	v/sz_StageData_bf14_CG.rz
+E	201	505016912	runz	resfiles_05_pk.bin	22	526364	a14dc72ab96598382a629649950a03997279f873	v/sz_StageData_bf14_CG.rz
 E	202	505543280	runz	resfiles_05_pk.bin	21	1132544	c9935a4804402d03db34cabff0219e650aee11e0	v/sz_BtlMapInfo_BF14_Fixed.rz
-E	203	506675824	runz	resfiles_02.bin	40	16515072	4a20b28422516e0f389f149d6f8e5f9b84db7cbf	v/sz_BmpMapColor_s_bf14_CG_Fixed.rz
+E	203	506675824	runz	resfiles_05_pk.bin	23	16515072	b2ea224c62c9972a4c5bf32784e371b2e9a1a746	v/sz_BmpMapColor_s_bf14_CG_Fixed.rz
 E	204	523190896	runz	resfiles_03.bin	292	262188	463cef910c00514e366f6db3f2e023a4a7e0c8b7	v/sz_MiniMap_bf14_CG.rz
 E	205	523453088	file	v/mid_sz.g1t
 E	206	524501712	file	v/sz_BtlObjRelocatable_bf14_pk40.s12
