@@ -39,7 +39,7 @@ edit('selector.ps1', [('와롵특기 전용 전장패치', '브통령님 게임 
     ('그 폴더에는 삼국지12 파워업키트가 없습니다', '그 폴더에는 San12PK CostModZ.exe 가 없습니다'),
     ('평소처럼 게임을 실행하세요', 'San12PK CostModZ.exe로 게임을 실행하세요', 3)])
 p = os.path.join(out, '읽어주세요.txt'); s, bom, crlf = text(p)
-m = re.search(r'역사 전투 맵 \d+개.*?(?=항상 들어가는 것 )', s, re.S).group(0); m, n = re.subn(r'  - \d+개 맵 모두 .*?(?=  - 주 성문은)', '', m, flags=re.S); assert n == 1
+m = re.search(r'역사 전투 맵 \d+개.*?(?=항상 들어가는 것 )', s, re.S).group(0); m, n = re.subn(r'  - (?:\d+개 맵 모두|만드는 도중의 판을) .*?(?=  - 주 성문은)', '', m, flags=re.S); assert n == 1
 r = open(os.path.join(H, '읽어주세요_틀.txt'), encoding='utf-8').read().replace('@V@', V).replace('@MAPS@\n', m).replace('@CHECK@\n', open(os.path.join(H, '확인.txt'), encoding='utf-8').read())
 save(p, r, bom, crlf); # 다른 모드 살피기 목록: 실행 파일 줄(X)은 와롵특기 전용판의 것 그대로, 나머지는 이 게임 파일의 크기와 해시
 o = os.path.join(out, 'data/others.txt'); s, bom, crlf = text(o)
