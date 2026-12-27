@@ -29,10 +29,13 @@ s = one(s, "@(@(32867360L,11,200), @(32887559L,11,255), @(32874892L,255,11))", "
 s = one(s, "@(@(32867400L,6,200), @(32874584L,6,200), @(32874884L,255,6))", "@(@(32867400L,6,200), @(32874884L,255,6))")
 q = re.search(r"  @\{ id='jp'; name='장판파'.*\n", s); s = one(s, q[0], q[0] + "  @{ id='cb'; name='적벽'; def=$true; sites=@(@(32867360L,23,200), @(32874584L,23,200), @(32874912L,255,23)) }\n")
 # 3. newmap 목록과 그 해시, 앞 판 파일에서 옮기지 않고 게임 원본에서 만들 것
-t, *g = rd('data/newmap.txt'); L = open(f'{P}/newmap_더할줄.txt').read().rstrip('\n').split('\n'); ln = re.search(r'^LEN\t(\d+)$', t, re.M); adds = [l.split('\t') for l in L[1:]]
-assert L[0].startswith('LEN\t') and int(adds[0][2]) == int(ln[1]), ('묶음의 newmap 길이가 준비판과 다름: 준비판을 다시 만들 것', ln[1], adds[0][2])
-used = {l.split('\t')[1] for l in t.split('\n') if l.startswith('E\t')}; assert not used & {a[1] for a in adds}, '항목 번호가 겹침'
-t = t.replace(ln[0], L[0]).rstrip('\n') + '\n' + '\n'.join(L[1:]) + '\n'; wr('data/newmap.txt', t, *g)
+t, *g = rd('data/newmap.txt'); adds = [l.split('\t') for l in open(f'{P}/newmap_더할줄.txt').read().rstrip('\n').split('\n')[1:]]; ln = re.search(r'^LEN\t(\d+)$', t, re.M)
+used = {int(l.split('\t')[1]) for l in t.split('\n') if l.startswith('E\t')}; ids = [int(a[1]) for a in adds]; assert not used & set(ids), '항목 번호가 겹침'
+base, d0 = (int(ln[1]) + 15) // 16 * 16, int(adds[0][2]); size = lambda a: int(a[6]) if a[3] == 'runz' else os.path.getsize(f"{P}/넣을파일/{a[4][2:]}")     # 묶음 지금 길이 뒤에 차례로 둠(앞 항목의 자리는 안 바뀜)
+for a in adds: a[2] = str(int(a[2]) - d0 + base)
+for a, b in zip(adds, adds[1:]): assert int(a[2]) + size(a) <= int(b[2]) and int(b[2]) % 16 == 0
+LEN = int(adds[-1][2]) + size(adds[-1]); ls = t.rstrip('\n').split('\n'); k = next((k for k, l in enumerate(ls) if l.startswith('E\t') and int(l.split('\t')[1]) > max(ids)), len(ls))
+ls[k:k] = ['\t'.join(a) for a in adds]; t = one('\n'.join(ls) + '\n', ln[0] + '\n', f'LEN\t{LEN}\n'); wr('data/newmap.txt', t, *g)
 raw = open(f'{K}/data/newmap.txt', 'rb').read().decode('utf-8-sig').replace('\r', ''); s = re.sub(r"(\n\$nmSha = ')[0-9A-F]{64}", lambda m: m[1] + hashlib.sha256(raw.encode()).hexdigest().upper(), s, count=1)
 fx = [a[8] for a in adds if a[3] == 'runz']; s = one(s, 'static readonly string[] Fixed = { ', 'static readonly string[] Fixed = { ' + ', '.join(f'"{x}"' for x in fx) + ', ')
 was = re.search(r"\$arcSha = '([0-9A-F]{64})", s)[1]     # 적벽이 없는 1.1.1 이 만든 것도 앞 판으로 알아봄
@@ -53,6 +56,13 @@ if os.path.exists(rot): cover(rot)
 s, *f = rd('selector.ps1'); q = re.search(r"  \(M 'jp' 'h'.*\n", s); s = one(s, q[0], q[0] + "  (M 'cb' 'h' '적벽' '강릉' '시상' \"성이 없는 맵입니다. 강 위에 이어 묶은 배를 밟고 싸웁니다.`r`n병법진 1개, 강화진 1개, 중립 진 3개\" $true)\n"); wr('selector.ps1', s, *f)
 for x in os.listdir(f'{P}/넣을파일'): assert not os.path.exists(f'{K}/data/v/{x}'), x; shutil.copyfile(f'{P}/넣을파일/{x}', f'{K}/data/v/{x}')
 for a in adds: assert os.path.exists(f"{K}/data/{a[8] if a[3] == 'runz' else a[4]}"), a
-shutil.copyfile(f'{P}/cb.jpg', f'{K}/images/cb.jpg'); print('적벽 더함: exe', len(E), '곳, 앞 판 알아보기', len(v1), '줄, newmap', L[0])
-s, *f = rd('읽어주세요.txt'); s = one(s, '역사 전투 맵 12개', '역사 전투 맵 13개'); a = '  이릉      강릉        영안\n'; s = one(s, a, a + '  적벽      시상        강릉 (강 위에 이어 묶은 배를 밟고 싸움)\n')
-q = '  - 12개 맵 모두 v1.0.0 때'; s = one(s, q, '  - 적벽은 새로 만든 맵이라 게임 화면에서 아직 확인하지 못했습니다. 배를 앞뒤로 이은 것과 황개의 배 열 척은 기록에 있고, 배 수와 자리, 걸어서 건너는 것은 해석입니다.\n' + q); wr('읽어주세요.txt', s, *f)
+shutil.copyfile(f'{P}/cb.jpg', f'{K}/images/cb.jpg'); print('적벽 더함: exe', len(E), '곳, 앞 판 알아보기', len(v1), '줄, newmap', LEN)
+s, *f = rd('읽어주세요.txt'); s = one(s, '역사 전투 맵 12개 (Cost', '역사 전투 맵 13개 (Cost'); a = '  이릉      강릉        영안\n'; s = one(s, a, a + '  적벽      시상        강릉 (강 위에 이어 묶은 배를 밟고 싸움)\n')
+s = one(s, '    - 광정을 뺐습니다: 역사 전투 맵은 이제 12개입니다.', """    - 적벽을 새로 넣었습니다: 강릉에서 시상을 칠 때 열립니다. 조조군이 강 북쪽(화면 위)에서, 주유군이 남쪽(화면 아래)에서 싸우고, 강은 앞뒤로 이어 묶은 배와 여울을 밟고 건넙니다.
+      삼국지12에는 배를 타는 전투가 없어서 배는 움직이지 않는 발판입니다. 성벽과 성문이 없고, 병법진 1개와 강화진 1개는 수비측, 나머지 진 3개는 중립입니다.
+      조조군이 배를 앞뒤로 이은 것, 황개의 배 열 척, 조조가 강 북쪽에 있던 것은 기록(삼국지, 자치통감)에 있습니다. 배의 수와 자리, 걸어서 건너는 것, 모래톱과 진 자리는 해석입니다.
+    - 광정을 뺐습니다: 역사 전투 맵은 적벽을 더해 이제 13개입니다.""")
+s = one(s, '맵 12개를 모두 열어 보았습니다.', '적벽을 뺀 맵 12개를 모두 열어 보았습니다. 적벽은 아직 게임 화면에서 보지 못했습니다.')
+s = one(s, '약 0.6GB 의 빈 공간', '약 0.7GB 의 빈 공간'); s, n = re.subn(r'새로 만듦\(약 \d+MB\)', f'새로 만듦(약 {round(LEN / 1e6)}MB)', s); assert n == 1; wr('읽어주세요.txt', s, *f)
+p = os.path.join(os.path.dirname(rot), 'build_rot.py')
+if os.path.exists(p): z = open(p, encoding='utf-8').read(); open(p, 'w', encoding='utf-8').write(one(z, '새로 고친 것은 광정 빼기, 장판파,', '새로 고친 것은 적벽 더하기, 광정 빼기, 장판파,'))
