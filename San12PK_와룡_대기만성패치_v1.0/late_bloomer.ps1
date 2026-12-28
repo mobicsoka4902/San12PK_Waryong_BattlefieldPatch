@@ -2,7 +2,7 @@
 #   전장패치(v0.1.3 이상)의 적용.bat 으로 발탁 랜덤 패치(v1.6.9)가 들어 있어야 켤 수 있습니다.
 #   LateBloomer_On.bat  : 켜기 (exe 6곳 + 빈 자리 코드, 메시지 S12MSG02 끝에 문구 15개 추가). 원본은 이 폴더 backup 에 보관
 #   LateBloomer_Off.bat : 끄기 (바꾼 곳만 원래 바이트로 되돌림)
-#   발탁 무장(무장 칸 550~785번) 중 30%가 대기만성. 능력형·둘 다: 경험 성장 한 번 +2, 상한 +15 / 특기형: +1, 상한 +10
+#   발탁 무장(무장 칸 750~785번) 중 30%가 대기만성. 역사 무장 칸(무장패치로 추가한 무장 포함)은 건드리지 않음. 능력형·둘 다: 경험 성장 한 번 +2, 상한 +15 / 특기형: +1, 상한 +10
 #   특기형·둘 다: 가장 높은 능력의 성장분이 +8에 닿으면 숨은 특기 하나 각성. 선택창 평가 문구가 대기만성용으로 바뀜.
 param([ValidateSet('on','off')][string]$Mode = 'on', [string]$Game = '')
 $ErrorActionPreference = 'Stop'
@@ -33,7 +33,7 @@ function Same([byte[]]$d, [int]$off, [byte[]]$b) { for ($i = 0; $i -lt $b.Length
 
 # ---- exe 자리 ----
 $CAVE_OFF = 0x1F5F800; $CAVE_LEN = 0x800
-$CAVE_SHA = '321FD2F383ADC16B170CE6153FA8042CB5F73EBFC022D37F195F2C25E3DE78E6'
+$CAVE_SHA = '4045A075C4DA699C00E1FA457EDF7E61FE9E44F7971703AED80223A267B96F8E'
 $sites = @(
   @{ off = 0x95BF;   o = 'B86B2B0000';               n = 'E83C761537' },
   @{ off = 0x9615;   o = 'B86C2B0000';               n = 'E8F0751537' },
@@ -48,17 +48,21 @@ $cave = [IO.File]::ReadAllBytes($caveFile)
 if ((ShaB $cave) -ne $CAVE_SHA) { throw 'data\lb_cave.bin 내용이 다릅니다(손상).' }
 $caveNew = New-Object 'byte[]' $CAVE_LEN; [Array]::Copy($cave, $caveNew, $cave.Length)
 $caveZero = New-Object 'byte[]' $CAVE_LEN
+# 전장패치 v0.1.3 에 들어 있던 대기만성 코드. 무장 칸 범위(2바이트)만 다르다: 550~785 -> 750~785
+$caveOld = [byte[]]$caveNew.Clone(); $caveOld[277] = 0x26; $caveOld[282] = 0xEB
+if ((ShaB ([byte[]]$caveOld[0..($cave.Length - 1)])) -ne '321FD2F383ADC16B170CE6153FA8042CB5F73EBFC022D37F195F2C25E3DE78E6') { throw '내부 오류: v0.1.3 코드 비교값이 맞지 않습니다.' }
 
 function ExeState([byte[]]$d) {
   if ($d.Length -lt ($CAVE_OFF + $CAVE_LEN)) { return 'other' }
-  $no = 0; $nn = 0
+  $no = 0; $nn = 0; $nv = 0
   foreach ($s in $sites) {
     if (Same $d $s.off (Hx $s.o)) { $no++ } elseif (Same $d $s.off (Hx $s.n)) { $nn++ }
   }
-  if (Same $d $CAVE_OFF $caveZero) { $no++ } elseif (Same $d $CAVE_OFF $caveNew) { $nn++ }
+  if (Same $d $CAVE_OFF $caveZero) { $no++ } elseif (Same $d $CAVE_OFF $caveNew) { $nn++ } elseif (Same $d $CAVE_OFF $caveOld) { $nv++ }
   $all = $sites.Count + 1
   if ($no -eq $all) { return 'off' }
   if ($nn -eq $all) { return 'on' }
+  if (($nn + $nv) -eq $all) { return 'v013' }   # 전장패치 v0.1.3 의 대기만성이 켜져 있음
   return 'other'
 }
 
@@ -146,7 +150,7 @@ if ($Mode -eq 'on') {
   if ((ShaB $bt) -ne $BT_SHA) { throw '발탁 랜덤 패치가 전장패치에 든 것(v1.6.9, 특기+전법 랜덤)과 다릅니다. 그 상태에서는 확인하지 못해 켜지 않습니다. 손대지 않았습니다.' }
   if (-not (Test-Path -LiteralPath $bak)) { New-Item -ItemType Directory -Path $bak | Out-Null }
   $stamp = Get-Date -Format 'MMdd_HHmmss'
-  if ($es -eq 'off') {
+  if ($es -ne 'on') {
     $b1 = Join-Path $bak ($exeName + '.' + $stamp + '.bak'); Copy-Item -LiteralPath $exe -Destination $b1
     if ((ShaF $b1) -ne $eh) { throw 'exe 백업 검사 실패' }
     $nd = [byte[]]$ed.Clone()
@@ -154,6 +158,7 @@ if ($Mode -eq 'on') {
     [Array]::Copy($caveNew, 0, $nd, $CAVE_OFF, $CAVE_LEN)
     if ((ExeState $nd) -ne 'on') { throw '조립한 exe 검사 실패' }
     SafeWrite $exe $nd (ShaB $nd)
+    if ($es -eq 'v013') { Write-Host '전장패치 v0.1.3 의 대기만성이 켜져 있어 이 판으로 바꿨습니다.' }
     Write-Host ('exe 켬: ' + (ShaB $nd).Substring(0, 16) + '...  백업: ' + $b1)
   }
   if ($ms_ -eq 'off') {
@@ -165,7 +170,7 @@ if ($Mode -eq 'on') {
       SafeWrite $msg $nm $MSG_NEW
     } catch {
       $err = $_
-      if ($es -eq 'off') { SafeWrite $exe $ed $eh; Write-Host 'exe 도 원래대로 되돌렸습니다.' -ForegroundColor Yellow }
+      if ($es -ne 'on') { SafeWrite $exe $ed $eh; Write-Host 'exe 도 원래대로 되돌렸습니다.' -ForegroundColor Yellow }
       throw $err
     }
     Write-Host ('메시지 켬: 문구 15개 추가  백업: ' + $b2)
@@ -173,7 +178,7 @@ if ($Mode -eq 'on') {
   Write-Host '대기만성 패치를 켰습니다.' -ForegroundColor Green
 } else {
   if ($es -eq 'off' -and $ms_ -eq 'off') { Write-Host '이미 꺼져 있습니다.' -ForegroundColor Green; exit 0 }
-  if ($es -eq 'on') {
+  if ($es -ne 'off') {
     $nd = [byte[]]$ed.Clone()
     foreach ($s in $sites) { $ob = Hx $s.o; [Array]::Copy($ob, 0, $nd, $s.off, $ob.Length) }
     [Array]::Copy($caveZero, 0, $nd, $CAVE_OFF, $CAVE_LEN)

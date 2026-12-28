@@ -102,8 +102,8 @@ gr_body:
   cmp dword [ebp-0x46c],0
   je .ret
   mov eax,[ebp-0x478]
-  sub eax,550
-  cmp eax,785-550
+  sub eax,750                ; 발탁 무장 칸 750~785 만 (549~749 는 역사 무장을 추가하는 칸이라 건드리지 않음)
+  cmp eax,strict dword 785-750
   ja .ret
   push esi
   push ebx
