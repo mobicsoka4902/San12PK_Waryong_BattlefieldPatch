@@ -1,6 +1,6 @@
 ﻿# 브통령님 전용 전장패치 시험: 사본에만 넣고 되돌린다. 게임은 켜지 않고 창도 띄우지 않는다 (Windows PowerShell 5.1)
-#   powershell.exe -NoProfile -ExecutionPolicy Bypass -File test_br.ps1 -Kit <묶음 폴더> -Game <사본 게임 폴더> -Prot <protected_br.csv> -NewMap <resfiles_newmap.bin 해시>
-param([string]$Kit, [string]$Game, [string]$Prot, [string]$NewMap)
+#   powershell.exe -NoProfile -ExecutionPolicy Bypass -File test_br.ps1 -Kit <묶음 폴더> -Game <사본 게임 폴더> -Prot <protected_br.csv> -NewMap <resfiles_newmap.bin 해시> [-Old <앞서 나간 판의 묶음 폴더>]
+param([string]$Kit, [string]$Game, [string]$Prot, [string]$NewMap, [string]$Old)
 $ErrorActionPreference = 'Stop'; $script:pass = 0; $script:fail = 0; $res = Join-Path $PSScriptRoot 'result_br.txt'
 if (-not (Test-Path -LiteralPath (Join-Path $Game '_TEST_COPY.txt'))) { throw '사본 표시 파일 _TEST_COPY.txt 가 없습니다. 실제 게임에는 쓰지 않습니다.' }
 [IO.File]::WriteAllText($res, "PS $($PSVersionTable.PSVersion) $(Get-Date)`r`n", (New-Object Text.UTF8Encoding($true)))
@@ -55,4 +55,15 @@ L '== 5. 맵 파일이 없어진 게임에 다시 넣기'
 $r = Call $k1 @('-Pick', 'default'); Chk '넣기' (Good $r); Remove-Item -LiteralPath (Join-Path $Game 'resfiles_newmap.bin')
 $r = Call $k2 @('-Pick', 'default'); Chk '다시 넣기' (Good $r); Chk '같은 결과' (@(DiffKeys $h1 (Hs)).Count -eq 0)
 $r = Call $k2 @('-Restore'); Chk '되돌리기' (Good $r); After '마지막' (Hs) $false
+if ($Old) {
+  L '== 6. 앞서 나간 판 위에 올리기'
+  $k0 = Join-Path $PSScriptRoot 'kit0'; if (Test-Path -LiteralPath $k0) { throw "이미 있음: $k0" }; Copy-Item -LiteralPath $Old $k0 -Recurse
+  foreach ($pick in 'default', 'all', 'none') {
+    $r = Call $k0 @('-Pick', $pick); Chk "앞 판 넣기 ($pick)" (Good $r); $ho = Hs; Chk "앞 판과 새 판이 다름 ($pick)" (@(DiffKeys $h1 $ho).Count -gt 0)
+    $r = Call $k2 @('-Status'); Chk "새 판이 앞 판 상태 읽기 ($pick)" (Good $r); Chk "앞 판을 다른 모드로 잘못 알리지 않음 ($pick)" (@($r | Where-Object { $_ -like 'OTHER *' }).Count -eq 0)
+    $r = Call $k2 @('-Pick', 'default'); Chk "앞 판 위에 올리기 ($pick)" (Good $r); $hu = Hs; After "올린 뒤 ($pick)" $hu $true
+    Chk "새로 넣은 것과 같은 결과 ($pick)" (@(DiffKeys $h1 $hu).Count -eq 0)
+    $r = Call $k2 @('-Restore'); Chk "새 판으로 되돌리기 ($pick)" (Good $r); After "올렸다가 되돌린 뒤 ($pick)" (Hs) $false
+  }
+}
 L "END pass $($script:pass) fail $($script:fail)"; exit $script:fail
