@@ -4,7 +4,7 @@
 #   BaltakCost_Off.bat : 끄기. 원래 고정값(와룡 7.91 = 7)으로 되돌림
 # 바꾸는 곳은 rules\Scenario*.dc 안의 발탁 코스트 계산 값 세 자리(능력 구간표 208바이트, 능력 가중치 16바이트, 더할 값·최소·최대 12바이트)뿐이다.
 # 실행 파일은 건드리지 않는다. 파일 전체가 아니라 이 세 자리만 보고 판단하므로, 같은 dc 의 다른 자리를 바꾸는 패치(전장패치 코스트 제한 4단계, 무장패치 특기, 여성 발탁 등)와 함께 쓸 수 있다.
-param([Parameter(Mandatory=$true)][ValidateSet('On','Off')][string]$Mode,[string]$Game='')
+param([Parameter(Mandatory=$true)][ValidateSet('On','Off','Status')][string]$Mode,[string]$Game='')
 $ErrorActionPreference='Stop'
 $here=$PSScriptRoot; if(-not $here){ $here=Split-Path -Parent $MyInvocation.MyCommand.Path }
 $name='San12PK CostModZ.exe'
@@ -60,6 +60,11 @@ foreach($f in $files){
   if($s -eq 'size'){ Die ("rules\$($f.Name) 의 크기가 와룡패치 dc 와 다릅니다.") 3 }
   if($s -eq 'other'){ Die ("rules\$($f.Name) 의 발탁 코스트 자리가 이 패치가 아는 값과 다릅니다(다른 패치나 직접 고친 값).") 3 }
   $list+=,@{F=$f; B=$b; S=$s}
+}
+if($Mode -eq 'Status'){   # 덕왕패치 창이 부름: 바꾸지 않고 상태만 알림
+  if($list.Count -eq 0){ 'STATE lock rules\Scenario0.dc 가 없어 넣을 수 없습니다' }
+  elseif(@($list | Where-Object { $_.S -ne 'on' }).Count -eq 0){ 'STATE on' } elseif(@($list | Where-Object { $_.S -ne 'orig' }).Count -eq 0){ 'STATE off' } else { 'STATE part' }
+  exit 0
 }
 $todo=@($list | Where-Object { ($Mode -eq 'On' -and $_.S -ne 'on') -or ($Mode -eq 'Off' -and $_.S -ne 'orig') })
 if($todo.Count -eq 0){ if($Mode -eq 'On'){ Write-Host '이미 켜져 있습니다. 바꾼 것이 없습니다.' } else { Write-Host '이미 꺼져 있습니다. 바꾼 것이 없습니다.' }; exit 0 }
