@@ -9,6 +9,7 @@
 
   ★ 다른 와룡패치나 와롵특기 게임에는 각각의 전장패치를 써 주세요.
 
+@NEW@
 필요한 것
   - 브통령님 게임 폴더. 「San12PK CostModZ.exe」(32,943,104바이트)가 있어야 합니다.
   - 게임이 있는 드라이브에 약 0.7GB 의 빈 공간
@@ -58,7 +59,7 @@
 바뀌는 파일
   - San12PK CostModZ.exe              맵을 읽는 코드 (원본은 backup 에 보관)
   - resfiles_00.bin / 05_pk.bin / 23_pk.bin   대전맵 자료 수정 + 그림묶음·오브젝트를 묶음 끝에 덧붙임
-  - resfiles_newmap.bin               새로 만듦(약 570MB)
+  - resfiles_newmap.bin               새로 만듦(약 @SIZE@MB)
   San12PK.exe 는 바꾸지 않습니다. 이 묶음에는 게임 원본 파일이 통째로 들어 있지 않습니다.
   data 폴더의 orig 는 되돌릴 때 쓰는 자료로, 바뀐 자리만 원본으로 돌려 놓습니다(images 폴더는 창에서 보여 주는 작은 맵 그림입니다).
 

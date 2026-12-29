@@ -40,7 +40,11 @@ edit('selector.ps1', [('와롵특기 전용 전장패치', '브통령님 게임 
     ('평소처럼 게임을 실행하세요', 'San12PK CostModZ.exe로 게임을 실행하세요', 3)])
 p = os.path.join(out, '읽어주세요.txt'); s, bom, crlf = text(p)
 m = re.search(r'역사 전투 맵 \d+개.*?(?=항상 들어가는 것 )', s, re.S).group(0); m, n = re.subn(r'  - (?:\d+개 맵 모두|만드는 도중의 판을) .*?(?=  - 주 성문은)', '', m, flags=re.S); assert n == 1
-r = open(os.path.join(H, '읽어주세요_틀.txt'), encoding='utf-8').read().replace('@V@', V).replace('@MAPS@\n', m).replace('@CHECK@\n', open(os.path.join(H, '확인.txt'), encoding='utf-8').read())
+# 이번 판에서 바뀐 것: 맵이 같으므로 와롵특기 전용판의 글을 그대로 옮기고, 올리는 방법과 확인한 것은 이 묶음에 맞게 따로 쓴다
+new = re.search(r'  %s 에서 바뀐 것\n(.*?)    - 와롵특기 전용 전장패치 v' % re.escape(V), s, re.S).group(1)
+new = f'{V} 에서 바뀐 것\n' + re.sub(r'^  ', '', new, flags=re.M) + '  - 앞서 받은 판을 이미 넣었다면, 이 묶음을 새 폴더에 풀고 「적용.bat」을 열어 «적용하기»를 누르면 됩니다. 옛 폴더는 없어도 됩니다.\n'
+size = re.search(r'resfiles_newmap\.bin +새로 만듦\(약 (\d+)MB\)', s).group(1)
+r = open(os.path.join(H, '읽어주세요_틀.txt'), encoding='utf-8').read().replace('@V@', V).replace('@NEW@', new).replace('@SIZE@', size).replace('@MAPS@\n', m).replace('@CHECK@\n', open(os.path.join(H, '확인.txt'), encoding='utf-8').read())
 save(p, r, bom, crlf); # 다른 모드 살피기 목록: 실행 파일 줄(X)은 와롵특기 전용판의 것 그대로, 나머지는 이 게임 파일의 크기와 해시
 o = os.path.join(out, 'data/others.txt'); s, bom, crlf = text(o)
 x = [l for l in s.split('\n') if l.startswith('X\t')]; assert len(x) == 1; save(o, x[0] + '\n' + open(os.path.join(H, 'others_br.txt'), encoding='utf-8').read(), bom, crlf)
