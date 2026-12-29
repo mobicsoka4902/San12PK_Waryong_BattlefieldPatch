@@ -1,5 +1,5 @@
 N	256
-LEN	569626236
+LEN	586405504
 E	9	495907360	file	v/mid_kj.g1t
 E	10	495907360	file	v/mid_kj.g1t
 E	11	2099304	file	mid_cf03.g1t
@@ -80,8 +80,8 @@ E	85	224214560	runz	resfiles_03.bin	26	8257536	d94b658842940a1a08134ec2a4bb708e7
 E	86	232472096	runz	resfiles_03.bin	71	8257536	d9899d7b40acf568886ace9350bfe18f1997907c	v/bw_BmpMapZ_s_bf27_HS.rz
 E	87	240729632	runz	resfiles_03.bin	305	262188	d10e17971bd33add4c49ca66b7e9a7028a027b30	v/bw_MiniMap_bf27_HS.rz
 E	88	240991824	runz	resfiles_05_pk.bin	17	1132544	3e32ef3c27445b9deadae7fd0752959d727d2142	v/bw_BtlMapInfo_BF27_Fixed.rz
-E	89	242124368	file	v/bw_BtlObjRelocatable_bf27_pk53.s12
-E	90	242125600	mixz	resfiles_25_pk.bin	26	b5e8f417c4f4cb89b9e460ce78c4a2bd0457f2ec	v/bw_BtlObjRelocatable_bf27_pk26.mz
+E	89	569626240	file	v/bw_BtlObjRelocatable_bf27_pk53.s12
+E	90	569628288	mixz	resfiles_25_pk.bin	26	b5e8f417c4f4cb89b9e460ce78c4a2bd0457f2ec	v/bw_BtlObjRelocatable_bf27_pk26.mz
 E	91	245757040	runz	resfiles_23_pk.bin	73	19200	07f69d85d34833bf711223fff57ad3359b568ada,c59a3b9dc58bf11c42cc101aaa62dabf6de20be1,f276894b8b89743cbe63e36ffe732a62f53e7533,5b83864fda3d5047815f7b779eaa2d71c1beb3ac	v/bw_bw_23pk73.rz
 E	92	245776240	runz	resfiles_23_pk.bin	75	1080	4409a19bc7eea10e2f00e96b9a90452d80bbfb49	v/bw_bw_23pk75.rz
 E	93	245777328	runz	resfiles_03.bin	347	526364	659e0e62eeec1fee16ee32dd0a1fb207bec3eb37	v/jp_StageData_bf24_KH.rz
@@ -95,7 +95,7 @@ E	100	273177616	runz	resfiles_03.bin	68	8257536	6f3277ce2f8b74af0be1063f34f7073d
 E	101	281435152	runz	resfiles_03.bin	302	262188	affeebf93c1e3b7a6c4910f544537b25c4a47687	v/jp_MiniMap_bf24_KH.rz
 E	102	281697344	runz	resfiles_05_pk.bin	15	1132544	24887c8e8d455675cca01b9481279d28bdfab837	v/jp_BtlMapInfo_BF24_Fixed.rz
 E	103	282829888	file	v/jp_BtlObjRelocatable_bf24_pk50.s12
-E	104	282831888	mixz	resfiles_25_pk.bin	23	2cb369c0e4c5ff5b8a31288470e9057616919919	v/jp_BtlObjRelocatable_bf24_pk23.mz
+E	104	578016896	mixz	resfiles_25_pk.bin	23	2cb369c0e4c5ff5b8a31288470e9057616919919	v/jp_BtlObjRelocatable_bf24_pk23.mz
 E	105	286829552	runz	resfiles_23_pk.bin	73	19200	07f69d85d34833bf711223fff57ad3359b568ada,c59a3b9dc58bf11c42cc101aaa62dabf6de20be1,f276894b8b89743cbe63e36ffe732a62f53e7533,5b83864fda3d5047815f7b779eaa2d71c1beb3ac,9946c11fd506dce894288b59cb2df47ea53dd6a9,c6a8c2807a07e8d712d4b2dfdc499592bdc00a1f	v/jp_jp_23pk73.rz
 E	106	286848752	runz	resfiles_23_pk.bin	75	1080	4409a19bc7eea10e2f00e96b9a90452d80bbfb49	v/jp_jp_23pk75.rz
 E	107	286849840	runz	resfiles_03.bin	342	526364	a3fb1f127122a4291470fb5bf7498951d753ed96	v/bm_StageData_bf19_KS.rz
